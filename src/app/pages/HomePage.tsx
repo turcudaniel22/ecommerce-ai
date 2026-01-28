@@ -1,4 +1,5 @@
 import type { Product } from '../../features/products/productsApi'
+import FeaturedScroll from '../../components/carousel/FeaturedScroll'
 
 type HomePageProps = {
   featured: Product | null
@@ -91,18 +92,7 @@ function HomePage({ featured, products, onNav, onAction, onViewProduct }: HomePa
           <h3>Curated for daily rituals</h3>
           <p className="mini">Top picks across parfum, beard elixirs, and scalp detox.</p>
         </div>
-        <div className="belt-products">
-          {products.slice(0, 4).map((product) => (
-            <button key={product.id} className="belt-card" onClick={() => onViewProduct(product)}>
-              <img src={product.image} alt={product.name} />
-              <div>
-                <p className="eyebrow">{product.category}</p>
-                <p>{product.name}</p>
-                <span>{product.price}</span>
-              </div>
-            </button>
-          ))}
-        </div>
+        <FeaturedScroll items={products.slice(0, 8)} onSelect={onViewProduct} />
       </section>
 
       <section className="story">

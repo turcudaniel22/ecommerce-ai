@@ -499,6 +499,53 @@ body {
   scrollbar-width: thin;
 }
 
+.scroll-carousel {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(180px, 70vw);
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.scroll-carousel::-webkit-scrollbar {
+  display: none;
+}
+
+.scroll-card {
+  scroll-snap-align: start;
+  display: grid;
+  gap: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  padding: 10px;
+  cursor: pointer;
+  text-align: left;
+  transition: transform 150ms ease, border-color 150ms ease;
+}
+
+.scroll-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(126, 214, 196, 0.35);
+}
+
+.scroll-card img {
+  width: 100%;
+  height: 140px;
+  object-fit: cover;
+  border-radius: 10px;
+}
+
+@media (min-width: 900px) {
+  .scroll-carousel {
+    grid-auto-columns: minmax(200px, 240px);
+  }
+}
+
 .belt-card {
   display: grid;
   gap: 8px;
