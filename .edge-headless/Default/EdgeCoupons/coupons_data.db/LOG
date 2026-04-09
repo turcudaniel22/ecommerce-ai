@@ -1,0 +1,10 @@
+2026/04/03-03:05:37.966 57e0 Reusing MANIFEST C:\Users\daniel\Desktop\frontend\.edge-headless\Default\EdgeCoupons/coupons_data.db/MANIFEST-000001
+2026/04/03-03:05:37.967 57e0 Recovering log #3
+2026/04/03-03:05:37.971 57e0 Level-0 table #3: started
+2026/04/03-03:05:37.982 57e0 Level-0 table #3: 681977 bytes OK
+2026/04/03-03:05:37.983 57e0 Recovering log #4
+2026/04/03-03:05:37.984 57e0 Reusing old log C:\Users\daniel\Desktop\frontend\.edge-headless\Default\EdgeCoupons/coupons_data.db/000004.log 
+2026/04/03-03:05:37.988 57e0 Delete type=0 #3
+2026/04/03-03:05:37.988 57e0 Delete type=2 #5
+2026/04/03-03:05:38.017 6b50 Level-0 table #6: started
+2026/04/03-03:05:38.027 6b50 Level-0 table #6: 682080 bytes OK

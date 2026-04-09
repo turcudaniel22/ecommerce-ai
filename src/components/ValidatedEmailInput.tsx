@@ -1,4 +1,4 @@
-import { useCallback, useState, type CSSProperties } from 'react'
+import { useCallback, useState } from 'react'
 
 type ValidatedEmailInputProps = {
   value: string
@@ -11,8 +11,6 @@ type ValidatedEmailInputProps = {
   name?: string
   onBlur?: () => void
   hideLabel?: boolean
-  containerClassName?: string
-  containerStyle?: CSSProperties
 }
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -20,16 +18,14 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 function ValidatedEmailInput({
   value,
   onChange,
-  label = 'Email',
+  label = 'Email Address',
   placeholder = 'you@example.com',
   required = false,
   disabled = false,
   id,
   name,
   onBlur,
-  hideLabel = false,
-  containerClassName,
-  containerStyle
+  hideLabel = false
 }: ValidatedEmailInputProps) {
   const [touched, setTouched] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -55,14 +51,13 @@ function ValidatedEmailInput({
     }
   }
 
-  const blurredStyle = touched ? { color: '#4a4a4a', fontSize: '16px' } : undefined
   const hasError = touched && !!error
 
   return (
-    <label className={containerClassName} style={containerStyle}>
-      <span className={hideLabel ? 'sr-only' : undefined}>{label}</span>
+    <>
+      {!hideLabel && <label htmlFor={id || name || 'email'}>{label}</label>}
       <input
-        id={id}
+        id={id || name || 'email'}
         name={name}
         required={required}
         type="email"
@@ -71,15 +66,14 @@ function ValidatedEmailInput({
         onChange={(e) => handleChange(e.target.value)}
         onBlur={handleBlur}
         disabled={disabled}
-        style={blurredStyle}
         aria-invalid={hasError}
       />
       {hasError && (
-        <span style={{ color: '#b00020', fontSize: '12px', marginTop: '6px', display: 'block' }}>
+        <span style={{ color: '#b00020', fontSize: '11px', marginTop: '8px', display: 'block', textTransform: 'uppercase', letterSpacing: '1px' }}>
           {error}
         </span>
       )}
-    </label>
+    </>
   )
 }
 

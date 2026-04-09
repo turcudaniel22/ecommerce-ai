@@ -70,6 +70,20 @@ export type Seller = {
   GSTIN?: string;
 };
 
+export type ProductFullCardDTO = {
+  eyebrow?: string;
+  headline?: string;
+  body?: string;
+  videoUrl?: string;
+  videoThumbnail?: string;
+  topNotes?: string;
+  heartNotes?: string;
+  baseNotes?: string;
+  houseInsight?: string;
+  wearingRitual?: string;
+  collectionMessage?: string;
+};
+
 export type Product = {
   id: number;
   title: string;
@@ -80,6 +94,8 @@ export type Product = {
   quantity?: number;
   size?: string;
   images?: string[];
+  fullCardImages?: string[];
+  fullCard?: ProductFullCardDTO;
   numRatings?: number;
   category?: Category | null;
   categoryName?: string;
@@ -94,7 +110,10 @@ export type ProductDTO = {
   mrpPrice?: number;
   sellingPrice?: number;
   quantity?: number;
+  size?: string;
   images?: string[];
+  fullCardImages?: string[];
+  fullCard?: ProductFullCardDTO;
   categoryName?: string;
 };
 
