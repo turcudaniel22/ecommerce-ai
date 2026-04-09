@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import type { Product } from '../features/products/productsApi'
-import Luxury3DViewer from '../components/Luxury3DViewer'
 import '../styles/ProductPage.css'
 
 type ProductPageProps = {
@@ -26,7 +25,6 @@ function ProductPage({
   onBackToShop,
   onGoToCart
 }: ProductPageProps) {
-  const [show3D, setShow3D] = useState(false);
   const [activeSection, setActiveSection] = useState<string | null>('description');
   const [selectedSize, setSelectedSize] = useState<string>('50ml');
   
@@ -80,13 +78,7 @@ function ProductPage({
       {/* 2. MAIN BUYING SECTION */}
       <div className="pp-hero-section">
         <div className="pp-hero-media">
-          {show3D ? (
-            <div className="pp-main-image" style={{ padding: 0, overflow: 'hidden' }}>
-              <Luxury3DViewer />
-            </div>
-          ) : (
-            <img src={mainImage} alt={product.name} className="pp-main-image" />
-          )}
+          <img src={mainImage} alt={product.name} className="pp-main-image" />
         </div>
         
         <div className="pp-hero-info">
@@ -102,6 +94,18 @@ function ProductPage({
               {hasDiscount && <span className="pp-mrp-price">€{mrpPrice.toFixed(2)}</span>}
             </div>
             <p className="pp-tax-label">Tax included.</p>
+
+            <div className="pp-story-text-inline">
+              <p className="pp-section-eyebrow">Composition</p>
+              <h2 className="pp-section-title">{fc?.headline || 'Signature Scent'}</h2>
+              <p className="pp-story-body">{fc?.houseInsight || product.description}</p>
+              <ul className="traits">
+                <li>Gourmand</li>
+                <li>Creamy</li>
+                <li>Surprising</li>
+                <li>Intense</li>
+              </ul>
+            </div>
             
             <div className="pp-size-selector">
               <p className="label">Size: {selectedSize}</p>
@@ -130,9 +134,6 @@ function ProductPage({
             <div className="pp-actions">
               <button className="pp-primary-btn" onClick={handleAddToCartClick}>
                 --ADD TO CART--
-              </button>
-              <button className="pp-secondary-btn" onClick={() => setShow3D(!show3D)}>
-                {show3D ? 'View Image' : 'View Interactive 3D'}
               </button>
             </div>
 
@@ -180,15 +181,16 @@ function ProductPage({
       <div className="pp-product-story">
         <div className="pp-story-grid">
           <div className="pp-story-text">
-            <p className="pp-section-eyebrow">The Insight</p>
-            <h2 className="pp-section-title">Perfumer's Vision</h2>
-            <p className="pp-story-body">{fc?.houseInsight || product.description}</p>
-            <ul className="traits">
-              <li>Gourmand</li>
-              <li>Creamy</li>
-              <li>Surprising</li>
-              <li>Intense</li>
-            </ul>
+            <p className="pp-section-eyebrow">The Ritual</p>
+            <h2 className="pp-section-title">How to Wear</h2>
+            <p className="pp-story-body">{fc?.wearingRitual || 'Mist onto pulse points—wrists, neck, and behind the ears—allowing the fragrance to develop naturally with your body heat.'}</p>
+            <div className="traits-minimal">
+               <span>Artisanal</span>
+               <span>•</span>
+               <span>Rare Essences</span>
+               <span>•</span>
+               <span>Handcrafted</span>
+            </div>
           </div>
           <div className="pp-story-img">
              {fc?.videoUrl ? (

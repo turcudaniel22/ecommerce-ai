@@ -61,19 +61,19 @@ function SupportPage({ onAction }: SupportPageProps) {
       <section className="concierge-contact-grid">
         <div className="contact-method">
           <p className="eyebrow">Direct Chat</p>
-          <h3>Concierge Live</h3>
+          <h2>Concierge Live</h2>
           <p className="mini">Available 9am - 6pm (GMT)</p>
           <button className="underline-btn" onClick={handleStartChat}>Start Conversation</button>
         </div>
         <div className="contact-method">
           <p className="eyebrow">Email Inquiries</p>
-          <h3>concierge@scentia.com</h3>
+          <h2>concierge@scentia.com</h2>
           <p className="mini">Responses within 24 hours</p>
           <button className="underline-btn" onClick={() => window.location.href='mailto:concierge@scentia.com'}>Send Email</button>
         </div>
         <div className="contact-method">
           <p className="eyebrow">Phone Support</p>
-          <h3>+1 (800) 555-0199</h3>
+          <h2>+1 (800) 555-0199</h2>
           <p className="mini">For urgent atelier matters</p>
           <button className="underline-btn" onClick={() => window.location.href='tel:+18005550199'}>Call Atelier</button>
         </div>
@@ -88,20 +88,48 @@ function SupportPage({ onAction }: SupportPageProps) {
         
         <form className="concierge-form" onSubmit={handleTicketSubmit}>
           <div className="form-row">
-            <label>Full Name</label>
-            <input type="text" required value={ticketForm.name} onChange={handleTicketChange('name')} placeholder="Jane Doe" />
+            <label htmlFor="ticket-name">Full Name</label>
+            <input 
+              id="ticket-name"
+              type="text" 
+              required 
+              value={ticketForm.name} 
+              onChange={handleTicketChange('name')} 
+              placeholder="Jane Doe" 
+            />
           </div>
           <div className="form-row">
-            <label>Email Address</label>
-            <input type="email" required value={ticketForm.email} onChange={handleTicketChange('email')} placeholder="you@example.com" />
+            <label htmlFor="ticket-email">Email Address</label>
+            <input 
+              id="ticket-email"
+              type="email" 
+              required 
+              value={ticketForm.email} 
+              onChange={handleTicketChange('email')} 
+              placeholder="you@example.com" 
+            />
           </div>
           <div className="form-row">
-            <label>Subject</label>
-            <input type="text" required value={ticketForm.subject} onChange={handleTicketChange('subject')} placeholder="How can we help?" />
+            <label htmlFor="ticket-subject">Subject</label>
+            <input 
+              id="ticket-subject"
+              type="text" 
+              required 
+              value={ticketForm.subject} 
+              onChange={handleTicketChange('subject')} 
+              placeholder="How can we help?" 
+            />
           </div>
           <div className="form-row">
-            <label>Message</label>
-            <textarea rows={5} required value={ticketForm.message} onChange={handleTicketChange('message')} placeholder="Type your message here..." />
+            <label htmlFor="ticket-message">Message</label>
+            <textarea 
+              id="ticket-message"
+              rows={5} 
+              required 
+              value={ticketForm.message} 
+              onChange={handleTicketChange('message')} 
+              placeholder="Type your message here..." 
+            />
           </div>
           
           <button className="solid" type="submit" disabled={ticketStatus === 'submitting'}>
@@ -119,15 +147,15 @@ function SupportPage({ onAction }: SupportPageProps) {
         </div>
         <div className="faq-list">
           <div className="faq-item">
-            <h4>Shipping & Delivery</h4>
+            <h3>Shipping & Delivery</h3>
             <p className="mini">Standard shipping is complimentary on all orders over €150. Dispatch normally occurs within 48 hours.</p>
           </div>
           <div className="faq-item">
-            <h4>Returns & Exchanges</h4>
+            <h3>Returns & Exchanges</h3>
             <p className="mini">Unopened products may be returned within 14 days of delivery. Sample sets are final sale.</p>
           </div>
           <div className="faq-item">
-            <h4>Personalization</h4>
+            <h3>Personalization</h3>
             <p className="mini">We offer bespoke gifting services and complimentary signature wrapping for all atelier pieces.</p>
           </div>
         </div>

@@ -1,29 +1,19 @@
 import React from 'react'
-import type { WishlistItem } from '../hooks/useWishlist'
+import { useWishlist } from '../context/WishlistContext'
 
 type WishlistPageProps = {
-  items: WishlistItem[]
-  loading: boolean
-  onRemove: (productId: number) => void
   onViewProduct: (productId: number) => void
   onBackToShop: () => void
   onAddToCart: (productName: string, productId: number) => void
-  page: number
-  totalPages: number
-  onPageChange: (page: number) => void
 }
 
 const WishlistPage: React.FC<WishlistPageProps> = ({
-  items,
-  loading,
-  onRemove,
   onViewProduct,
   onBackToShop,
-  onAddToCart,
-  page,
-  totalPages,
-  onPageChange
+  onAddToCart
 }) => {
+  const { items, loading, page, setPage, totalPages, removeFromWishlist } = useWishlist()
+
   if (loading && items.length === 0) {
     return <div className="loading">Loading your wishlist...</div>
   }
@@ -61,7 +51,7 @@ const WishlistPage: React.FC<WishlistPageProps> = ({
                     <button className="ghost" onClick={() => onViewProduct(item.productId)}>
                       View
                     </button>
-                    <button className="ghost danger" onClick={() => onRemove(item.productId)} title="Remove">
+                    <button className="ghost danger" onClick={() => removeFromWishlist(item.productId)} title="Remove">
                       ✕
                     </button>
                   </div>
@@ -72,13 +62,13 @@ const WishlistPage: React.FC<WishlistPageProps> = ({
 
           {totalPages > 1 && (
             <div className="shop-pagination" style={{ display: 'flex', gap: '1rem', justifyContent: 'center', padding: '4rem 0' }}>
-              <button className="ghost" onClick={() => onPageChange(page - 1)} disabled={page === 0}>
+              <button className="ghost" onClick={() => setPage(page - 1)} disabled={page === 0}>
                 Previous
               </button>
               <span style={{ alignSelf: 'center' }}>
                 Page {page + 1} of {totalPages}
               </span>
-              <button className="ghost" onClick={() => onPageChange(page + 1)} disabled={page === totalPages - 1}>
+              <button className="ghost" onClick={() => setPage(page + 1)} disabled={page === totalPages - 1}>
                 Next
               </button>
             </div>

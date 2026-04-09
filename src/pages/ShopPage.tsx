@@ -1,4 +1,5 @@
-import { motion } from 'framer-motion'
+import { motion, AnimatePresence } from 'framer-motion'
+import { useState } from 'react'
 import type { Product } from '../features/products/productsApi'
 import ProductGrid from '../components/ProductGrid'
 
@@ -33,6 +34,8 @@ function ShopPage({
   onAddToCart,
   onViewProduct
 }: ShopPageProps) {
+  const [isFilterOpen, setIsFilterOpen] = useState(false)
+
   return (
     <article className="shop-view-editorial">
       {/* Editorial Header */}
@@ -47,45 +50,77 @@ function ShopPage({
         </div>
       </header>
       
-      {/* Refined Filter Toolbar */}
-      <section className="collection-toolbar">
-        <div className="toolbar-inner">
-          <div className="category-filters-minimal">
-            {categories.map((cat) => (
-              <button
-                key={cat}
-                className={`filter-link ${cat === filterCategory ? 'is-active' : ''}`}
-                onClick={() => onFilterCategoryChange(cat)}
-              >
-                {cat}
-              </button>
-            ))}
-          </div>
-
-          <div className="toolbar-right">
-            <div className="product-count-luxury">
-              <span>{products.length} Fragrances found</span>
-            </div>
-            
-            <div className="price-filter-popover">
-              <span className="eyebrow-small">Price Range</span>
-              <div className="price-inputs-luxury">
-                <input 
-                  type="range" 
-                  min={0} 
-                  max={maxPriceLimit} 
-                  value={minPrice} 
-                  onChange={(e) => onMinPriceChange(Number(e.target.value))} 
-                />
-                <div className="price-labels-row">
-                  <span>€{minPrice}</span>
-                  <span>€{maxPriceValue}</span>
-                </div>
-              </div>
-            </div>
-          </div>
+      {/* Action Bar with Filter Toggle */}
+      <section className="shop-action-bar">
+        <button className="filter-toggle-btn" onClick={() => setIsFilterOpen(true)}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+            <line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line>
+            <line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line>
+            <line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line>
+            <line x1="17" y1="16" x2="23" y2="16"></line>
+          </svg>
+          Filter & Refine
+        </button>
+        <div className="product-count-luxury">
+          {products.length} {products.length === 1 ? 'Fragrance' : 'Fragrances'}
         </div>
       </section>
+
+      {/* Side Filter Drawer */}
+      <AnimatePresence>
+        {isFilterOpen && (
+          <>
+            <motion.div 
+              className="drawer-backdrop"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setIsFilterOpen(false)}
+            />
+            <motion.aside 
+              className="shop-filter-drawer"
+              initial={{ x: '-100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '-100%' }}
+              transition={{ type: 'spring', damping: 25, stiffness: 200 }}
+            >
+              <div className="drawer-header-luxury">
+                <h2 className="eyebrow">Refine Collection</h2>
+                <button className="drawer-close-minimal" onClick={() => setIsFilterOpen(false)}>
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                  </svg>
+                </button>
+              </div>
+
+              <div className="drawer-scroll-content">
+                <div className="filter-section">
+                  <h3 className="filter-title">Categories</h3>
+                  <div className="category-vertical-list">
+                    {categories.map((cat) => (
+                      <button
+                        key={cat}
+                        className={`filter-link-block ${cat === filterCategory ? 'is-active' : ''}`}
+                        onClick={() => onFilterCategoryChange(cat)}
+                      >
+                        {cat}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="filter-cta-area">
+                  <button className="solid w-full" onClick={() => setIsFilterOpen(false)}>
+                    Show {products.length} Results
+                  </button>
+                </div>
+              </div>
+            </motion.aside>
+          </>
+        )}
+      </AnimatePresence>
 
       {/* Grid Display */}
       <div className="collection-grid-wrap">

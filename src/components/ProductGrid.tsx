@@ -22,8 +22,14 @@ function ProductGrid({ products, onAdd, onView, id, hideHead = false }: ProductG
         </div>
       )}
       <div className="collection-grid-dense">
-        {products.map((product) => (
-          <ProductCard key={product.id} product={product} onAdd={onAdd} onView={onView} />
+        {products.map((product, index) => (
+          <ProductCard 
+            key={product.id} 
+            product={product} 
+            onAdd={onAdd} 
+            onView={onView} 
+            index={index}
+          />
         ))}
       </div>
     </section>

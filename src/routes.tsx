@@ -1,10 +1,10 @@
-import React, { type FormEvent, Suspense, lazy } from 'react'
+import React, { Suspense, lazy, useMemo } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import ErrorBoundary from './components/ErrorBoundary'
 import type { Product } from './features/products/productsApi'
 import type { CartResponse } from './types/backend'
-import type { MfaSetupStatus } from './hooks/useMfaSetup'
-import type { WishlistItem } from './hooks/useWishlist'
+import { useProductsView } from './hooks/useProductsView'
+import type { UIState, PriceRange } from './store/uiSlice'
 
 // Lazy loaded pages for resource optimization
 const HomePage = lazy(() => import('./pages/HomePage'))
@@ -24,114 +24,11 @@ const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
 const AdminDashboard = lazy(() => import('./features/admin/AdminDashboard'))
 const SellerDashboard = lazy(() => import('./features/seller/SellerDashboard'))
 
-// Loading component for Suspense
-const PageLoading = () => (
-  <div style={{ height: '50vh', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'Cinzel, serif' }}>
-    <div className="animate__animated animate__fadeIn">Entering Atelier...</div>
-  </div>
-)
-
-interface PriceTier {
-  id: string
-  label: string
-  description: string
-  min: number
-  max: number
-}
-
-interface AuthProps {
-  authMode: 'login' | 'signup'
-  authStep: 'email' | 'otp'
-  loginMethod: 'password' | 'otp'
-  loginStep: 'email' | 'otp'
-  mfaRequired: boolean
-  mfaCode: string
-  resetStep: 'email' | 'otp'
-  isResetting: boolean
-  authEmail: string
-  authPassword: string
-  authOtp: string
-  loginOtp: string
-  resetPassword: string
-  resetOtp: string
-  fullName: string
-  authRole: 'ROLE_CUSTOMER' | 'ROLE_SELLER' | 'ROLE_ADMIN'
-  sellerSignup: any
-  onSelectLoginMode: () => void
-  onSelectSignupMode: () => void
-  onAuthEmailChange: (value: string) => void
-  onAuthPasswordChange: (value: string) => void
-  onAuthOtpChange: (value: string) => void
-  onLoginOtpChange: (value: string) => void
-  onMfaCodeChange: (value: string) => void
-  onLoginMethodChange: (method: 'password' | 'otp') => void
-  onLoginStepChange: (step: 'email' | 'otp') => void
-  onResetPasswordChange: (value: string) => void
-  onResetOtpChange: (value: string) => void
-  onFullNameChange: (value: string) => void
-  onStepChange: (step: 'email' | 'otp') => void
-  onResetStepChange: (step: 'email' | 'otp') => void
-  onSellerSignupChange: (field: string, value: string) => void
-  onSendOtp: (event: FormEvent<HTMLFormElement>) => void
-  onSendLoginOtp: (event: FormEvent<HTMLFormElement>) => void
-  onSendResetOtp: (event: FormEvent<HTMLFormElement>) => void
-  onResetPassword: (event: FormEvent<HTMLFormElement>) => void
-  onStartReset: () => void
-  onCancelMfa: () => void
-  onCancelReset: () => void
-  onLogin: (event: FormEvent<HTMLFormElement>) => void
-  onVerifyMfa: (event: FormEvent<HTMLFormElement>) => void
-  onSignup: (event: FormEvent<HTMLFormElement>) => void
-  onSellerSignup: (event: FormEvent<HTMLFormElement>) => void
-  onLogout: () => void
-  setCheckoutAddress: (value: any) => void
-  filterCategory: string
-}
-
-interface MfaSetupProps {
-  mfaCode: string
-  mfaStatus: MfaSetupStatus
-  mfaSecret: string | null
-  mfaQrCode: string | null
-  mfaMessage: string | null
-  mfaError: string | null
-  onMfaCodeChange: (value: string) => void
-  onGenerateMfa: (event: FormEvent<HTMLFormElement>) => void
-  onVerifyMfa: (event: FormEvent<HTMLFormElement>) => void
-  onResetMfa: () => void
-}
-
 interface AppRoutesProps {
-  featured: Product[]
-  products: Product[]
-  filteredProducts: Product[]
-  categories: string[]
-  priceTiers: PriceTier[]
-  activePriceTierId: string | null
-  minPrice: number
-  maxPriceValue: number
-  maxPriceLimit: number
-  ratingMin: number
-  aiOnly: boolean
+  ui: UIState
   isAuthenticated: boolean
-  isAdmin: boolean
   userRole: string
-  fullName: string
-  authEmail: string
   cart: CartResponse | null
-  cartSubtotal: number
-  shippingCost: number
-  cartTotal: number
-  selectedProduct: Product | null
-  relatedProducts: Product[]
-  selectedSellingPrice: number
-  selectedMrpPrice: number
-  selectedHasDiscount: boolean
-  selectedStockLabel: string
-  checkoutAddress: any
-  couponCode: string
-  appliedDiscount: number | null
-  isApplyingCoupon: boolean
 
   // Handlers
   onNav: (item: string) => void
@@ -141,83 +38,60 @@ interface AppRoutesProps {
   onQtyChange: (itemId: number, newQty: number) => void
   onRemoveFromCart: (itemId: number) => void
   onCheckout: () => void
-  onPlaceOrder: (event: FormEvent<HTMLFormElement>) => void
   onBackToShop: () => void
   onBackToCart: () => void
   onFilterCategoryChange: (value: string) => void
-  onPriceTierSelect: (tierId: string) => void
+  onPriceRangeChange: (range: PriceRange | null) => void
   onAiOnlyChange: (value: boolean) => void
-  onMinPriceChange: (value: number) => void
-  onMaxPriceChange: (value: number) => void
   onRatingChange: (value: number) => void
   onResetFilters: () => void
   onProductsChanged: () => void
   onToast: (message: string) => void
-  onCouponCodeChange: (v: string) => void
-  onApplyCoupon: () => void
-  
-  // Pagination
-  page: number
-  totalPages: number
-  onPageChange: (page: number) => void
-  
-  // Wishlist
-  wishlistItems: WishlistItem[]
-  wishlistLoading: boolean
-  onWishlistRemove: (id: number) => void
-  onWishlistAddToCart: (name: string, id: number) => void
-  wishlistPage: number
-  wishlistTotalPages: number
-  onWishlistPageChange: (page: number) => void
-  isInWishlist: (id: number) => boolean
-  onWishlistToggle: (id: number) => void
-
-  // Auth Props
-  authProps: AuthProps
-  mfaSetupProps: MfaSetupProps
 }
 
 const AppRoutes: React.FC<AppRoutesProps> = (props) => {
+  const productsViewPriceRange = useMemo<[number, number]>(() => props.ui.priceRange || [0, 1000], [props.ui.priceRange])
+
+  const productsView = useProductsView({
+    filterCategory: props.ui.filterCategory,
+    query: props.ui.query,
+    aiOnly: props.ui.aiOnly,
+    priceRange: productsViewPriceRange,
+    ratingMin: props.ui.ratingMin,
+    selectedProductId: props.ui.selectedProductId,
+    refreshToken: props.ui.productsRefreshToken
+  })
+
   return (
     <Routes>
       <Route path="/" element={<HomePage onNav={props.onNav} onAction={props.onAction} />} />
       <Route path="/home" element={<Navigate to="/" replace />} />
-      <Route path="/craft" element={<Navigate to="/" replace />} />
       
       <Route path="/collection" element={
         <ShopPage
-          categories={props.categories}
-          filterCategory={props.authProps.filterCategory}
+          categories={productsView.categories}
+          filterCategory={props.ui.filterCategory}
           onFilterCategoryChange={props.onFilterCategoryChange}
-          priceTiers={props.priceTiers}
-          activePriceTierId={props.activePriceTierId}
-          onPriceTierSelect={props.onPriceTierSelect}
-          aiOnly={props.aiOnly}
-          onAiOnlyChange={props.onAiOnlyChange}
-          minPrice={props.minPrice}
-          maxPriceValue={props.maxPriceValue}
-          maxPriceLimit={props.maxPriceLimit}
+          priceTiers={productsView.priceTiers}
+          activePriceTierId={productsView.activePriceTierId}
+          onPriceTierSelect={(id) => {
+            const tier = productsView.priceTiers.find(t => t.id === id)
+            props.onPriceRangeChange(tier ? [tier.min, tier.max] : null)
+          }}
+          minPrice={productsView.minPrice}
+          maxPriceValue={productsView.maxPriceValue}
+          maxPriceLimit={productsView.maxPrice}
           onMinPriceChange={props.onMinPriceChange}
           onMaxPriceChange={props.onMaxPriceChange}
-          ratingMin={props.ratingMin}
-          onRatingChange={props.onRatingChange}
-          products={props.filteredProducts}
+          products={productsView.filteredProducts}
           onViewProduct={props.onViewProduct}
-          onResetFilters={props.onResetFilters}
-          page={props.page}
-          totalPages={props.totalPages}
-          onPageChange={props.onPageChange}
-          isInWishlist={props.isInWishlist}
-          onWishlistToggle={props.onWishlistToggle}
+          onAddToCart={props.onAddToCart}
         />
       } />
       
       <Route path="/cart" element={
         <CartPage
           cart={props.cart}
-          cartSubtotal={props.cartSubtotal}
-          shippingCost={props.shippingCost}
-          cartTotal={props.cartTotal}
           onBackToShop={props.onBackToShop}
           onCheckout={props.onCheckout}
           onQtyChange={props.onQtyChange}
@@ -227,73 +101,50 @@ const AppRoutes: React.FC<AppRoutesProps> = (props) => {
       
       <Route path="/wishlist" element={
         <WishlistPage
-          items={props.wishlistItems}
-          loading={props.wishlistLoading}
-          onRemove={props.onWishlistRemove}
           onViewProduct={(id) => {
-            const prod = props.products.find(p => p.id === id)
+            const prod = productsView.products.find(p => p.id === id)
             if (prod) props.onViewProduct(prod)
           }}
           onBackToShop={props.onBackToShop}
-          onAddToCart={props.onWishlistAddToCart}
-          page={props.wishlistPage}
-          totalPages={props.wishlistTotalPages}
-          onPageChange={props.onWishlistPageChange}
+          onAddToCart={(name, id) => {
+            const prod = productsView.products.find(p => p.id === id)
+            if (prod) props.onAddToCart(prod, 1)
+          }}
         />
       } />
       
       <Route path="/product/:id" element={
-        props.selectedProduct ? (
+        productsView.selectedProduct ? (
           <ProductPage
-            key={props.selectedProduct.id}
-            product={props.selectedProduct}
-            relatedProducts={props.relatedProducts}
-            sellingPrice={props.selectedSellingPrice}
-            mrpPrice={props.selectedMrpPrice}
-            hasDiscount={props.selectedHasDiscount}
-            stockLabel={props.selectedStockLabel}
+            key={productsView.selectedProduct.id}
+            product={productsView.selectedProduct}
+            sellingPrice={productsView.selectedSellingPrice}
+            mrpPrice={productsView.selectedMrpPrice}
+            hasDiscount={productsView.selectedHasDiscount}
+            stockLabel={productsView.selectedStockLabel}
             onAction={props.onAction}
             onAddToCart={props.onAddToCart}
             onBackToShop={props.onBackToShop}
             onGoToCart={() => props.onNav('Cart')}
-            onViewProduct={props.onViewProduct}
-            isInWishlist={props.isInWishlist(props.selectedProduct.id)}
-            onWishlistToggle={props.onWishlistToggle}
-            isAuthenticated={props.isAuthenticated}
           />
         ) : <Navigate to="/collection" replace />
       } />
       
       <Route path="/checkout" element={
-        props.cart && props.cart.cartItems.length > 0 ? (
-          <CheckoutPage
-            checkoutAddress={props.checkoutAddress as any}
-            onCheckoutAddressChange={props.authProps.setCheckoutAddress}
-            cartSubtotal={props.cartSubtotal}
-            shippingCost={props.shippingCost}
-            cartTotal={props.cartTotal - (props.appliedDiscount || 0)}
-            cart={props.cart}
-            onBackToCart={props.onBackToCart}
-            onPlaceOrder={props.onPlaceOrder}
-            onAction={props.onAction}
-            couponCode={props.couponCode}
-            appliedDiscount={props.appliedDiscount}
-            isApplyingCoupon={props.isApplyingCoupon}
-            onCouponCodeChange={props.onCouponCodeChange}
-            onApplyCoupon={props.onApplyCoupon}
-          />
-        ) : <Navigate to="/cart" replace />
+        <CheckoutPage
+          onBackToCart={props.onBackToCart}
+          onAction={props.onAction}
+        />
       } />
       
       <Route path="/account" element={
         props.isAuthenticated ? (
           <AccountPage
             userRole={props.userRole}
-            {...props.mfaSetupProps}
-            onLogout={props.authProps.onLogout}
+            onLogout={() => {}} // Logout handled by App.tsx
           />
         ) : (
-          <AuthPage {...props.authProps} />
+          <AuthPage />
         )
       } />
       
@@ -303,8 +154,8 @@ const AppRoutes: React.FC<AppRoutesProps> = (props) => {
       <Route path="/guide" element={<GuidePage onShop={props.onBackToShop} onSupport={() => props.onNav('Support')} />} />
       <Route path="/guide/:topic" element={<GuidePage onShop={props.onBackToShop} onSupport={() => props.onNav('Support')} />} />
       
-      <Route path="/support" element={<SupportPage onNav={props.onNav} onAction={props.onAction} isAuthenticated={props.isAuthenticated} onOpenAccount={() => props.onNav('Auth')} />} />
-      <Route path="/support/:section" element={<SupportPage onNav={props.onNav} onAction={props.onAction} isAuthenticated={props.isAuthenticated} onOpenAccount={() => props.onNav('Auth')} />} />
+      <Route path="/support" element={<SupportPage onNav={props.onNav} onAction={props.onAction} />} />
+      <Route path="/support/:section" element={<SupportPage onNav={props.onNav} onAction={props.onAction} />} />
       <Route path="/contact" element={<Navigate to="/support" replace />} />
       
       <Route path="/journal" element={<JournalPage onExploreCollection={props.onBackToShop} />} />
@@ -313,47 +164,29 @@ const AppRoutes: React.FC<AppRoutesProps> = (props) => {
       <Route path="/policies/:tab" element={<PoliciesPage onSupport={() => props.onNav('Support')} />} />
       
       <Route path="/admin" element={
-        props.isAdmin ? (
+        props.userRole === 'ROLE_ADMIN' ? (
           <AdminDashboard
-            isAdmin={props.isAdmin}
+            isAdmin={true}
             onToast={props.onAction}
-            onNavigate={(page) => props.onNav(String(page))}
-            onProductsChanged={props.onProductsChanged}
-          />
-        ) : <Navigate to="/admin-login" replace />
-      } />
-      <Route path="/admin/:tab" element={
-        props.isAdmin ? (
-          <AdminDashboard
-            isAdmin={props.isAdmin}
-            onToast={props.onAction}
-            onNavigate={(page) => props.onNav(String(page))}
             onProductsChanged={props.onProductsChanged}
           />
         ) : <Navigate to="/admin-login" replace />
       } />
       
-      <Route path="/admin-login" element={<AuthPage {...props.authProps} hideSignup />} />
+      <Route path="/admin-login" element={<AuthPage hideSignup />} />
       
       <Route path="/seller" element={
-        <ErrorBoundary>
-          <SellerDashboard
-            onToast={props.onAction}
-            onProductsChanged={props.onProductsChanged}
-          />
-        </ErrorBoundary>
+        props.userRole === 'ROLE_SELLER' ? (
+          <ErrorBoundary>
+            <SellerDashboard
+              onToast={props.onAction}
+              onProductsChanged={props.onProductsChanged}
+            />
+          </ErrorBoundary>
+        ) : <Navigate to="/seller-login" replace />
       } />
-      <Route path="/seller/:tab" element={
-        <ErrorBoundary>
-          <SellerDashboard
-            onToast={props.onAction}
-            onProductsChanged={props.onProductsChanged}
-          />
-        </ErrorBoundary>
-      } />
-      <Route path="/seller-login" element={<AuthPage {...props.authProps} hideSignup />} />
+      <Route path="/seller-login" element={<AuthPage hideSignup />} />
       
-      <Route path="/404" element={<NotFoundPage onHome={() => props.onNav('Home')} onShop={props.onBackToShop} />} />
       <Route path="*" element={<NotFoundPage onHome={() => props.onNav('Home')} onShop={props.onBackToShop} />} />
     </Routes>
   )

@@ -1,40 +1,21 @@
-import type { FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { QRCodeCanvas } from 'qrcode.react'
-import type { MfaSetupStatus } from '../hooks/useMfaSetup'
+import { useMfaSetup } from '../hooks/useMfaSetup'
 import { api } from '../services/api'
 import type { AccountPageConfig, OrderDTO } from '../types/backend'
 import { StatusBadge } from '../features/admin/AdminDashboard'
 
 type AccountPageProps = {
   userRole: string | null
-  mfaCode: string
-  mfaStatus: MfaSetupStatus
-  mfaSecret: string | null
-  mfaQrCode: string | null
-  mfaMessage: string | null
-  mfaError: string | null
-  onMfaCodeChange: (value: string) => void
-  onGenerateMfa: (event: FormEvent<HTMLFormElement>) => void
-  onVerifyMfa: (event: FormEvent<HTMLFormElement>) => void
-  onResetMfa: () => void
   onLogout: () => void
 }
 
 function AccountPage({
   userRole,
-  mfaCode,
-  mfaStatus,
-  mfaSecret,
-  mfaQrCode,
-  mfaMessage,
-  mfaError,
-  onMfaCodeChange,
-  onGenerateMfa,
-  onVerifyMfa,
-  onResetMfa,
   onLogout
 }: AccountPageProps) {
+  const mfa = useMfaSetup()
+  
   const { data: accountConfigData } = useQuery({
     queryKey: ['page', 'account'],
     queryFn: async () => (await api.get<AccountPageConfig>('/api/public/page/account')).data ?? {},
@@ -50,10 +31,10 @@ function AccountPage({
   const accountConfig = (accountConfigData ?? {}) as AccountPageConfig
   const orders = (ordersData ?? []) as OrderDTO[]
 
-  const isBusy = mfaStatus === 'loading' || mfaStatus === 'verifying'
-  const canShowSetup = mfaStatus === 'ready' || mfaStatus === 'enabled' || mfaStatus === 'verifying'
-  const showQrImage = !!mfaQrCode && (mfaQrCode.startsWith('data:image') || mfaQrCode.startsWith('http'))
-  const showOtpUri = !!mfaQrCode && mfaQrCode.startsWith('otpauth://')
+  const isBusy = mfa.status === 'loading' || mfa.status === 'verifying'
+  const canShowSetup = mfa.status === 'ready' || mfa.status === 'enabled' || mfa.status === 'verifying'
+  const showQrImage = !!mfa.setup.qrCode && (mfa.setup.qrCode.startsWith('data:image') || mfa.setup.qrCode.startsWith('http'))
+  const showOtpUri = !!mfa.setup.qrCode && mfa.setup.qrCode.startsWith('otpauth://')
 
   return (
     <section className="auth-view account-view">
@@ -80,59 +61,59 @@ function AccountPage({
           <span className="meta-chip">Using your signed-in account</span>
         </div>
 
-        <form className="auth-form" onSubmit={onGenerateMfa}>
+        <form className="auth-form" onSubmit={mfa.handleGenerate}>
           <div className="cart-actions">
-            <button className="solid" type="submit" disabled={isBusy || mfaStatus === 'enabled'}>
-              {mfaStatus === 'loading' ? 'Generating...' : 'Generate QR code'}
+            <button className="solid" type="submit" disabled={isBusy || mfa.status === 'enabled'}>
+              {mfa.status === 'loading' ? 'Generating...' : 'Generate QR code'}
             </button>
-            {mfaStatus !== 'idle' && (
-              <button className="ghost" type="button" onClick={onResetMfa} disabled={isBusy}>
+            {mfa.status !== 'idle' && (
+              <button className="ghost" type="button" onClick={mfa.resetSetup} disabled={isBusy}>
                 Start over
               </button>
             )}
           </div>
         </form>
 
-        {mfaMessage && <div className="mfa-status success">{mfaMessage}</div>}
-        {mfaError && <div className="mfa-status error">{mfaError}</div>}
+        {mfa.setup.message && <div className="mfa-status success">{mfa.setup.message}</div>}
+        {mfa.setup.error && <div className="mfa-status error">{mfa.setup.error}</div>}
 
         {canShowSetup && (
           <div className="mfa-setup-panel">
-            {showQrImage && <img className="mfa-qr" src={mfaQrCode ?? ''} alt="MFA QR code" />}
+            {showQrImage && <img className="mfa-qr" src={mfa.setup.qrCode ?? ''} alt="MFA QR code" />}
             {showOtpUri && (
               <div className="panel">
-                <QRCodeCanvas value={mfaQrCode} size={220} />
+                <QRCodeCanvas value={mfa.setup.qrCode || ''} size={220} />
               </div>
             )}
-            {!showQrImage && !showOtpUri && mfaQrCode && (
+            {!showQrImage && !showOtpUri && mfa.setup.qrCode && (
               <div className="panel">
-                <QRCodeCanvas value={mfaQrCode} size={220} />
+                <QRCodeCanvas value={mfa.setup.qrCode} size={220} />
               </div>
             )}
 
-            {mfaSecret && (
+            {mfa.setup.secret && (
               <div className="mfa-secret">
                 <span className="mini">Manual setup key</span>
-                <code>{mfaSecret}</code>
+                <code>{mfa.setup.secret}</code>
               </div>
             )}
 
-            {mfaStatus !== 'enabled' && (
-              <form className="auth-form" onSubmit={onVerifyMfa}>
+            {mfa.status !== 'enabled' && (
+              <form className="auth-form" onSubmit={mfa.handleVerify}>
                 <div className="form-row">
                   <label>Authentication code</label>
                   <input
                     required
                     type="text"
                     placeholder="000000"
-                    value={mfaCode}
-                    onChange={(e) => onMfaCodeChange(e.target.value)}
+                    value={mfa.code}
+                    onChange={(e) => mfa.setCode(e.target.value)}
                     disabled={isBusy}
                   />
                 </div>
                 <div className="cart-actions">
-                  <button className="solid" type="submit" disabled={isBusy || !mfaCode} style={{ width: '100%' }}>
-                    {mfaStatus === 'verifying' ? 'Verifying...' : 'Enable MFA'}
+                  <button className="solid" type="submit" disabled={isBusy || !mfa.code} style={{ width: '100%' }}>
+                    {mfa.status === 'verifying' ? 'Verifying...' : 'Enable MFA'}
                   </button>
                 </div>
               </form>

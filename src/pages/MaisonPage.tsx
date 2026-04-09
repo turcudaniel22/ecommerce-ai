@@ -16,7 +16,15 @@ function MaisonPage({ onShop, onSupport }: MaisonPageProps) {
     <div className="maison-editorial-container">
       {/* ACT I: THE CINEMATIC ENTRANCE */}
       <section className="maison-hero-entrance full-width" style={{ marginTop: '-100px' }}>
-        <video autoPlay muted loop playsInline className="maison-bg-video">
+        <video 
+          autoPlay 
+          muted 
+          loop 
+          playsInline 
+          className="maison-bg-video"
+          preload="none"
+          poster="/assets/perfumes/perfume-26.webp"
+        >
           <source src={backgroundVideo} type="video/mp4" />
         </video>
         <div className="maison-overlay-gold" />
@@ -44,7 +52,17 @@ function MaisonPage({ onShop, onSupport }: MaisonPageProps) {
       {/* ACT III: THE CRAFT (Editorial Duo) */}
       <section className="maison-craft-split">
         <div className="craft-image-area">
-          <img src="/assets/perfumes/perfume-5.png" alt="Atelier Craft" />
+          <picture>
+            <source srcSet="/assets/perfumes/perfume-26.webp" type="image/webp" />
+            <img 
+              src="/assets/perfumes/perfume-5.png" 
+              alt="Atelier Craft" 
+              width={800}
+              height={1000}
+              loading="lazy"
+              decoding="async"
+            />
+          </picture>
         </div>
         <div className="craft-text-area">
           <p className="eyebrow">The Atelier</p>

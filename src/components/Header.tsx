@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import scentiaLogo from '../assets/scentia-logo.svg'
+import scentiaLogo from '../assets/scentia-logo.png'
 
 type HeaderProps = {
   onCart?: () => void
@@ -89,7 +89,14 @@ function Header({
 
         {/* CENTER: Logo */}
         <div className="header-center" onClick={() => onNav?.('Home')}>
-          <img src={scentiaLogo} alt="SCENTIA" className="brand-mark" />
+          <img 
+            src={scentiaLogo} 
+            alt="SCENTIA" 
+            className="brand-mark" 
+            width={300} 
+            height={90} 
+            fetchPriority="high"
+          />
         </div>
 
         {/* RIGHT: Action Icons */}
@@ -122,7 +129,9 @@ function Header({
       
       <div className={`search-overlay-bar ${isSearchOpen ? 'active' : ''}`}>
         <form className="search-form" onSubmit={handleSearchSubmitLocal}>
+          <label htmlFor="site-search" className="sr-only">Search collection</label>
           <input 
+            id="site-search"
             type="text" placeholder="Search collection..." 
             value={searchQuery} onChange={(e) => onSearchChange?.(e.target.value)}
             autoFocus={isSearchOpen}

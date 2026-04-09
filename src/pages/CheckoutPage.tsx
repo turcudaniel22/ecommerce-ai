@@ -1,6 +1,7 @@
-import type { ChangeEvent, FormEvent } from 'react'
+import { type ChangeEvent } from 'react'
 import ValidatedEmailInput from '../components/ValidatedEmailInput'
-import type { CartResponse } from '../types/backend'
+import { useCheckoutFlow } from '../hooks/useCheckoutFlow'
+import { useCart } from '../context/CartContext'
 
 type CheckoutAddress = {
   fullName: string
@@ -13,40 +14,23 @@ type CheckoutAddress = {
 }
 
 type CheckoutPageProps = {
-  checkoutAddress: CheckoutAddress
-  onCheckoutAddressChange: (next: CheckoutAddress) => void
-  cartSubtotal: number
-  shippingCost: number
-  cartTotal: number
-  cart: CartResponse | null
   onBackToCart: () => void
-  onPlaceOrder: (event: FormEvent<HTMLFormElement>) => void
   onAction: (message: string) => void
-  couponCode: string
-  appliedDiscount: number | null
-  isApplyingCoupon: boolean
-  onCouponCodeChange: (v: string) => void
-  onApplyCoupon: () => void
 }
 
 function CheckoutPage({
-  checkoutAddress,
-  onCheckoutAddressChange,
-  cartSubtotal,
-  shippingCost,
-  cartTotal,
-  cart,
   onBackToCart,
-  onPlaceOrder,
-  onAction,
-  couponCode,
-  appliedDiscount,
-  isApplyingCoupon,
-  onCouponCodeChange,
-  onApplyCoupon
+  onAction
 }: CheckoutPageProps) {
+  const checkout = useCheckoutFlow()
+  const { cart } = useCart()
+
+  const cartSubtotal = cart?.totalSellingPrice || 0
+  const shippingCost = cart?.shippingCost || 0
+  const cartTotal = (cart?.totalPrice || 0) - (checkout.appliedDiscount || 0)
+
   const updateField = (field: keyof CheckoutAddress) => (event: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-    onCheckoutAddressChange({ ...checkoutAddress, [field]: event.target.value })
+    checkout.setCheckoutAddress({ ...checkout.checkoutAddress, [field]: event.target.value })
   }
 
   return (
@@ -63,7 +47,7 @@ function CheckoutPage({
             </button>
           </header>
 
-          <form className="checkout-form-modern" id="checkout-form" onSubmit={onPlaceOrder}>
+          <form className="checkout-form-modern" id="checkout-form" onSubmit={checkout.handlePlaceOrder}>
             <div className="form-section">
               <h3 className="section-subtitle">Recipient Details</h3>
               <div className="form-grid">
@@ -73,7 +57,7 @@ function CheckoutPage({
                     required 
                     type="text" 
                     placeholder="Enter your full name" 
-                    value={checkoutAddress.fullName} 
+                    value={checkout.checkoutAddress.fullName} 
                     onChange={updateField('fullName')} 
                   />
                 </div>
@@ -81,8 +65,8 @@ function CheckoutPage({
                   <ValidatedEmailInput
                     label="Email Address"
                     required
-                    value={checkoutAddress.email}
-                    onChange={(value) => onCheckoutAddressChange({ ...checkoutAddress, email: value })}
+                    value={checkout.checkoutAddress.email}
+                    onChange={(value) => checkout.setCheckoutAddress({ ...checkout.checkoutAddress, email: value })}
                   />
                 </div>
                 <div className="form-group full">
@@ -91,7 +75,7 @@ function CheckoutPage({
                     required 
                     type="tel" 
                     placeholder="+00 000 000 000" 
-                    value={checkoutAddress.phoneNumber} 
+                    value={checkout.checkoutAddress.phoneNumber} 
                     onChange={updateField('phoneNumber')} 
                   />
                 </div>
@@ -107,7 +91,7 @@ function CheckoutPage({
                     required 
                     type="text" 
                     placeholder="Street, suite, building..." 
-                    value={checkoutAddress.address} 
+                    value={checkout.checkoutAddress.address} 
                     onChange={updateField('address')} 
                   />
                 </div>
@@ -117,7 +101,7 @@ function CheckoutPage({
                     required 
                     type="text" 
                     placeholder="State" 
-                    value={checkoutAddress.state} 
+                    value={checkout.checkoutAddress.state} 
                     onChange={updateField('state')} 
                   />
                 </div>
@@ -127,7 +111,7 @@ function CheckoutPage({
                     required 
                     type="text" 
                     placeholder="City" 
-                    value={checkoutAddress.city} 
+                    value={checkout.checkoutAddress.city} 
                     onChange={updateField('city')} 
                   />
                 </div>
@@ -137,7 +121,7 @@ function CheckoutPage({
                     required 
                     type="text" 
                     placeholder="Postcode" 
-                    value={checkoutAddress.zip} 
+                    value={checkout.checkoutAddress.zip} 
                     onChange={updateField('zip')} 
                   />
                 </div>
@@ -195,16 +179,16 @@ function CheckoutPage({
                 <input 
                   type="text" 
                   placeholder="Gift card or discount code" 
-                  value={couponCode}
-                  onChange={(e) => onCouponCodeChange(e.target.value)}
-                  disabled={!!appliedDiscount || isApplyingCoupon}
+                  value={checkout.couponCode}
+                  onChange={(e) => checkout.setCouponCode(e.target.value)}
+                  disabled={!!checkout.appliedDiscount || checkout.isApplyingCoupon}
                 />
                 <button 
                   type="button" 
-                  onClick={onApplyCoupon}
-                  disabled={!couponCode || !!appliedDiscount || isApplyingCoupon}
+                  onClick={() => checkout.handleApplyCoupon(cartSubtotal)}
+                  disabled={!checkout.couponCode || !!checkout.appliedDiscount || checkout.isApplyingCoupon}
                 >
-                  {isApplyingCoupon ? '...' : 'Apply'}
+                  {checkout.isApplyingCoupon ? '...' : 'Apply'}
                 </button>
               </div>
 
@@ -214,10 +198,10 @@ function CheckoutPage({
                   <span>€{cartSubtotal.toFixed(2)}</span>
                 </div>
                 
-                {appliedDiscount && (
+                {checkout.appliedDiscount && (
                   <div className="calc-line discount-line">
                     <span>Discount</span>
-                    <span className="discount-amount">- €{appliedDiscount.toFixed(2)}</span>
+                    <span className="discount-amount">- €{checkout.appliedDiscount.toFixed(2)}</span>
                   </div>
                 )}
 
