@@ -1,10 +1,10 @@
-import React, { Suspense, lazy, useMemo } from 'react'
+import { lazy, useMemo } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import ErrorBoundary from './components/ErrorBoundary'
 import type { Product } from './features/products/productsApi'
 import type { CartResponse } from './types/backend'
 import { useProductsView } from './hooks/useProductsView'
-import type { UIState, PriceRange } from './store/uiSlice'
+import type { UiState, PriceRange } from './store/uiSlice'
 
 // Lazy loaded pages for resource optimization
 const HomePage = lazy(() => import('./pages/HomePage'))
@@ -25,7 +25,7 @@ const AdminDashboard = lazy(() => import('./features/admin/AdminDashboard'))
 const SellerDashboard = lazy(() => import('./features/seller/SellerDashboard'))
 
 interface AppRoutesProps {
-  ui: UIState
+  ui: UiState
   isAuthenticated: boolean
   userRole: string
   cart: CartResponse | null
@@ -44,6 +44,10 @@ interface AppRoutesProps {
   onPriceRangeChange: (range: PriceRange | null) => void
   onAiOnlyChange: (value: boolean) => void
   onRatingChange: (value: number) => void
+  onMinPriceChange: (value: number) => void
+  onMaxPriceChange: (value: number) => void
+  onGenderChange: (value: string) => void
+  onSortByChange: (value: string) => void
   onResetFilters: () => void
   onProductsChanged: () => void
   onToast: (message: string) => void
@@ -58,13 +62,15 @@ const AppRoutes: React.FC<AppRoutesProps> = (props) => {
     aiOnly: props.ui.aiOnly,
     priceRange: productsViewPriceRange,
     ratingMin: props.ui.ratingMin,
+    gender: props.ui.gender,
+    sortBy: props.ui.sortBy,
     selectedProductId: props.ui.selectedProductId,
     refreshToken: props.ui.productsRefreshToken
   })
 
   return (
     <Routes>
-      <Route path="/" element={<HomePage onNav={props.onNav} onAction={props.onAction} />} />
+      <Route path="/" element={<HomePage onNav={props.onNav} />} />
       <Route path="/home" element={<Navigate to="/" replace />} />
       
       <Route path="/collection" element={
@@ -72,20 +78,22 @@ const AppRoutes: React.FC<AppRoutesProps> = (props) => {
           categories={productsView.categories}
           filterCategory={props.ui.filterCategory}
           onFilterCategoryChange={props.onFilterCategoryChange}
-          priceTiers={productsView.priceTiers}
-          activePriceTierId={productsView.activePriceTierId}
-          onPriceTierSelect={(id) => {
-            const tier = productsView.priceTiers.find(t => t.id === id)
-            props.onPriceRangeChange(tier ? [tier.min, tier.max] : null)
-          }}
           minPrice={productsView.minPrice}
           maxPriceValue={productsView.maxPriceValue}
           maxPriceLimit={productsView.maxPrice}
           onMinPriceChange={props.onMinPriceChange}
           onMaxPriceChange={props.onMaxPriceChange}
+          gender={props.ui.gender}
+          onGenderChange={props.onGenderChange}
+          sortBy={props.ui.sortBy}
+          onSortByChange={props.onSortByChange}
           products={productsView.filteredProducts}
           onViewProduct={props.onViewProduct}
           onAddToCart={props.onAddToCart}
+          aiOnly={props.ui.aiOnly}
+          onAiOnlyChange={props.onAiOnlyChange}
+          ratingMin={props.ui.ratingMin}
+          onRatingChange={props.onRatingChange}
         />
       } />
       
@@ -106,7 +114,7 @@ const AppRoutes: React.FC<AppRoutesProps> = (props) => {
             if (prod) props.onViewProduct(prod)
           }}
           onBackToShop={props.onBackToShop}
-          onAddToCart={(name, id) => {
+          onAddToCart={(_name, id) => {
             const prod = productsView.products.find(p => p.id === id)
             if (prod) props.onAddToCart(prod, 1)
           }}
@@ -122,8 +130,7 @@ const AppRoutes: React.FC<AppRoutesProps> = (props) => {
             mrpPrice={productsView.selectedMrpPrice}
             hasDiscount={productsView.selectedHasDiscount}
             stockLabel={productsView.selectedStockLabel}
-            onAction={props.onAction}
-            onAddToCart={props.onAddToCart}
+            onAddToCart={(product) => props.onAddToCart(product, 1)}
             onBackToShop={props.onBackToShop}
             onGoToCart={() => props.onNav('Cart')}
           />
@@ -148,7 +155,13 @@ const AppRoutes: React.FC<AppRoutesProps> = (props) => {
         )
       } />
       
-      <Route path="/maison" element={<MaisonPage onShop={props.onBackToShop} onSupport={() => props.onNav('Support')} />} />
+      <Route path="/maison" element={
+        <MaisonPage 
+          onShop={() => props.onNav('Fragrances')} 
+          onSupport={() => props.onNav('Support')} 
+          onViewProduct={props.onViewProduct}
+        />
+      } />
       <Route path="/about" element={<Navigate to="/maison" replace />} />
       
       <Route path="/guide" element={<GuidePage onShop={props.onBackToShop} onSupport={() => props.onNav('Support')} />} />

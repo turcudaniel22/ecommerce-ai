@@ -1,9 +1,6 @@
 import { useState } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
-import { useNavigate } from 'react-router-dom'
 import { api } from '../services/api'
 import { applyCoupon } from '../features/marketing/couponsApi'
-import { useAuth } from '../context/AuthContext'
 import { useAppDispatch } from '../store/hooks'
 import { setToast } from '../store/uiSlice'
 import { getErrorMessage } from '../utils/getErrorMessage'
@@ -20,9 +17,6 @@ type CheckoutAddress = {
 
 export function useCheckoutFlow() {
   const dispatch = useAppDispatch()
-  const navigate = useNavigate()
-  const queryClient = useQueryClient()
-  const { userRole } = useAuth()
 
   const [checkoutAddress, setCheckoutAddress] = useState<CheckoutAddress>({
     fullName: '',
@@ -37,6 +31,7 @@ export function useCheckoutFlow() {
   const [couponCode, setCouponCode] = useState('')
   const [appliedDiscount, setAppliedDiscount] = useState<number | null>(null)
   const [isApplyingCoupon, setIsApplyingCoupon] = useState(false)
+  const [shippingMethod, setShippingMethod] = useState<'standard' | 'express'>('standard')
 
   const handleApplyCoupon = async (subtotal: number) => {
     console.log('Attempting to apply coupon:', couponCode, 'for subtotal:', subtotal);
@@ -70,7 +65,7 @@ export function useCheckoutFlow() {
         locality: checkoutAddress.fullName,
         address: checkoutAddress.address,
         city: checkoutAddress.city,
-        state: checkoutAddress.state || 'Standard', // Use state from state or default
+        state: checkoutAddress.state,
         pinCode: checkoutAddress.zip,
         phoneNumber: checkoutAddress.phoneNumber
       }, {
@@ -111,6 +106,8 @@ export function useCheckoutFlow() {
     setCouponCode,
     appliedDiscount,
     handleApplyCoupon,
-    isApplyingCoupon
+    isApplyingCoupon,
+    shippingMethod,
+    setShippingMethod
   }
 }

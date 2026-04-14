@@ -30,25 +30,20 @@ export function useMfaSetup() {
     setSetup({ qrCode: null, secret: null, message: null, error: null })
 
     try {
-      const response = await api.post('/api/auth/mfa-setup')
-      const { qrCodeImage, secret, message, status: respStatus } = response.data
+      const response = await api.post('/api/mfa/generate')
+      const { qrCode, manualSetupKey } = response.data
       
       const resolved = {
-        qrCode: qrCodeImage || null,
-        secret: secret || null,
-        message: message || null,
+        qrCode: qrCode || null,
+        secret: manualSetupKey || null,
+        message: 'MFA setup ready',
         error: null
       }
       
       setSetup(resolved)
+      setStatus('ready')
       
-      if (respStatus === 'ENABLED') {
-        setStatus('enabled')
-      } else {
-        setStatus('ready')
-      }
-      
-      dispatch(setToast({ message: resolved.message || 'MFA setup ready' }))
+      dispatch(setToast({ message: resolved.message }))
     } catch (error: unknown) {
       setStatus('idle')
       const message = getErrorMessage(error, 'MFA setup failed')
@@ -66,10 +61,10 @@ export function useMfaSetup() {
 
     setStatus('verifying')
     try {
-      const response = await api.post('/api/auth/mfa-verify', { mfaCode: code })
-      const data = response.data as { status?: string; message?: string }
+      const response = await api.post('/api/mfa/verify-and-enable', { code: code })
+      const data = response.data as { status?: boolean; message?: string }
       
-      if (data?.status === 'ENABLED') {
+      if (data?.status === true) {
         setStatus('enabled')
         dispatch(setToast({ message: data?.message || 'MFA enabled successfully' }))
       } else {

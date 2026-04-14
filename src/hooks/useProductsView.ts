@@ -1,11 +1,15 @@
-import { useEffect, useMemo, useState, useRef } from 'react'
-import { LUXURY_CATEGORIES, fetchProducts, searchProducts, mapBackendToProduct } from '../features/products/productsApi'
-import type { Product } from '../features/products/productsApi'
+import { useMemo, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import {
+  fetchProducts,
+  searchProducts,
+  mapBackendToProduct,
+  type PaginatedProductList,
+  type Product
+} from '../features/products/productsApi'
 import type { PriceRange } from '../store/uiSlice'
-import { useFetchState } from './useFetchState'
-import { getErrorMessage } from '../utils/getErrorMessage'
 import { api } from '../services/api'
-import type { PaginatedResponse } from '../types/backend'
+import { useCategories } from './useCategories'
 
 type UseProductsViewParams = {
   filterCategory: string
@@ -13,6 +17,8 @@ type UseProductsViewParams = {
   aiOnly: boolean
   priceRange: PriceRange
   ratingMin: number
+  gender: string
+  sortBy: string
   selectedProductId: number | null
   refreshToken?: number
 }
@@ -52,78 +58,65 @@ export function useProductsView({
   aiOnly,
   priceRange,
   ratingMin,
+  gender,
+  sortBy,
   selectedProductId,
   refreshToken
 }: UseProductsViewParams): UseProductsViewResult {
-  const { state: productsState, setLoading, setSuccess, setError } = useFetchState<Product[]>([])
-  const { state: selectedProductState, setLoading: setSelectedLoading, setSuccess: setSelectedSuccess } = useFetchState<Product | null>(null)
+  const minSelectedPrice = priceRange[0]
+  const maxSelectedPrice = priceRange[1]
+  
   const [page, setPage] = useState(0)
   const pageSize = 12
 
-  // Track filters to reset page on change
-  useEffect(() => {
-    setPage(0)
-  }, [filterCategory, query, aiOnly, priceRange?.[0], priceRange?.[1], ratingMin])
+  // Reset page when filters change
+  const filterKey = JSON.stringify({ filterCategory, query, aiOnly, minSelectedPrice, maxSelectedPrice, ratingMin, gender, sortBy })
+  useMemo(() => setPage(0), [filterKey])
 
-  useEffect(() => {
-    let isActive = true
-    const loadProducts = async () => {
-      setLoading()
-      try {
-        let data: Product[]
-        // Simplified check for "All" or searching
-        const isDefault = filterCategory === 'All' && !query && ratingMin === 0 && (!priceRange || (priceRange[0] === 0 && priceRange[1] >= 1000))
-        
-        if (isDefault) {
-          data = await fetchProducts(page, pageSize)
-        } else {
-          data = await searchProducts({
-            category: filterCategory !== 'All' ? filterCategory : undefined,
-            title: query || undefined,
-            minPrice: priceRange ? priceRange[0] : undefined,
-            maxPrice: priceRange ? priceRange[1] : undefined,
-            page,
-            sizeParam: pageSize
-          })
-        }
-        if (!isActive) return
-        setSuccess(data)
-      } catch (error: unknown) {
-        if (!isActive) return
-        setError(getErrorMessage(error, 'Failed to load products'))
+  const { data: backendCategories = [] } = useCategories()
+
+  const { data: productsData, isLoading: isProductsLoading } = useQuery({
+    queryKey: ['products', { filterCategory, query, aiOnly, minSelectedPrice, maxSelectedPrice, ratingMin, gender, sortBy, page, refreshToken }],
+    queryFn: async () => {
+      const isDefault =
+        filterCategory === 'All' &&
+        !query &&
+        ratingMin === 0 &&
+        minSelectedPrice === 0 &&
+        maxSelectedPrice >= 1000 &&
+        gender === 'unisex' &&
+        sortBy === 'popularity'
+      
+      if (isDefault) {
+        return await fetchProducts(page, pageSize)
+      } else {
+        return await searchProducts({
+          category: filterCategory !== 'All' ? filterCategory : undefined,
+          title: query || undefined,
+          minPrice: minSelectedPrice,
+          maxPrice: maxSelectedPrice,
+          page,
+          sizeParam: pageSize,
+          sort: sortBy === 'popularity' ? ['id', 'desc'] : sortBy === 'newest' ? ['createdAt', 'desc'] : sortBy === 'price_low_high' ? ['sellingPrice', 'asc'] : sortBy === 'price_high_low' ? ['sellingPrice', 'desc'] : undefined
+        })
       }
     }
-    loadProducts()
-    return () => {
-      isActive = false
-    }
-  }, [setLoading, setSuccess, setError, refreshToken, page, filterCategory, query, priceRange?.[0], priceRange?.[1], ratingMin])
+  })
 
-  useEffect(() => {
-    if (selectedProductId == null) return
-    
-    // Fetch from API to get the latest data
-    let isActive = true
-    const loadSelected = async () => {
-      setSelectedLoading()
-      try {
-        const response = await api.get(`/api/public/products/${selectedProductId}`)
-        const p = response.data
-        const mapped = mapBackendToProduct(p)
-        if (!isActive) return
-        setSelectedSuccess(mapped)
-      } catch (error) {
-        console.error('Failed to load selected product', error)
-      }
-    }
-    loadSelected()
-    return () => { isActive = false }
-  }, [selectedProductId, setSelectedLoading, setSelectedSuccess])
+  const { data: selectedProduct, isLoading: isSelectedLoading } = useQuery({
+    queryKey: ['product', selectedProductId],
+    queryFn: async () => {
+      if (selectedProductId == null) return null
+      const response = await api.get(`/api/public/products/${selectedProductId}`)
+      return mapBackendToProduct(response.data)
+    },
+    enabled: selectedProductId != null
+  })
 
-  const products = productsState.data
-  const paginationData = (products as any)._pagination as PaginatedResponse<unknown> | undefined
+  const products = productsData || ([] as PaginatedProductList)
+  const paginationData = productsData?._pagination
   const totalPages = paginationData?.totalPages ?? 1
-  const loading = productsState.status === 'loading' || productsState.status === 'idle'
+  const loading = isProductsLoading || isSelectedLoading
   const featured = products.length > 0 ? products[0] : null
 
   const maxPrice = useMemo(() => {
@@ -132,22 +125,17 @@ export function useProductsView({
   }, [products])
 
   const [minPrice, maxPriceValue] = useMemo<[number, number]>(
-    () => priceRange ?? [0, maxPrice],
-    [priceRange, maxPrice]
+    () => [minSelectedPrice, maxSelectedPrice ?? maxPrice],
+    [maxPrice, maxSelectedPrice, minSelectedPrice]
   )
 
-  const selectedProduct = selectedProductState.data
-  const selectedSellingPrice = selectedProduct?.priceValue ?? 0
-  const selectedMrpPrice = selectedProduct?.mrpPrice ?? selectedSellingPrice
-  const selectedHasDiscount = (selectedProduct?.discount ?? 0) > 0
-  const selectedStockLabel =
-    (selectedProduct?.quantity ?? 0) > 10
-      ? 'In Stock'
-      : (selectedProduct?.quantity ?? 0) > 0
-        ? `Only ${selectedProduct?.quantity} left`
-        : 'Out of Stock'
-
-  const categories = useMemo(() => ['All', ...LUXURY_CATEGORIES], [])
+  const categories = useMemo(() => {
+    const leafCategories = backendCategories
+      .filter(c => Number(c.level) >= 3)
+      .map(c => c.name || '');
+      
+    return ['All', ...leafCategories]
+  }, [backendCategories])
 
   const priceTiers: PriceTier[] = useMemo(
     () => [
@@ -165,6 +153,16 @@ export function useProductsView({
     return tier?.id ?? null
   }, [priceRange, priceTiers])
 
+  const selectedSellingPrice = selectedProduct?.priceValue ?? 0
+  const selectedMrpPrice = selectedProduct?.mrpPrice ?? selectedSellingPrice
+  const selectedHasDiscount = (selectedProduct?.discount ?? 0) > 0
+  const selectedStockLabel =
+    (selectedProduct?.quantity ?? 0) > 10
+      ? 'In Stock'
+      : (selectedProduct?.quantity ?? 0) > 0
+        ? `Only ${selectedProduct?.quantity} left`
+        : 'Out of Stock'
+
   return {
     products,
     loading,
@@ -172,7 +170,7 @@ export function useProductsView({
     maxPrice,
     minPrice,
     maxPriceValue,
-    selectedProduct,
+    selectedProduct: selectedProduct || null,
     selectedSellingPrice,
     selectedMrpPrice,
     selectedHasDiscount,
@@ -183,6 +181,8 @@ export function useProductsView({
     filteredProducts: products,
     page,
     totalPages,
-    onPageChange: setPage
+    onPageChange: (nextPage) => {
+      setPage(nextPage)
+    }
   }
 }

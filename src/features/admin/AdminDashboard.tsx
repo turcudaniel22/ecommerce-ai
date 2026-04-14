@@ -1,20 +1,21 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../services/api';
-import type { Category, CouponDTO, DealDTO, HomeCategory, OrderDTO, ProductDTO, Seller, User, User_Role } from '../../types/backend';
+import type { Category, CouponDTO, DealDTO, HomeCategory, HomeSection, HomeSectionType, MaisonSection, MaisonSectionType, OrderDTO, ProductDTO, User } from '../../types/backend';
 import { useUsers } from '../../hooks/useUsers';
 
 type AdminTab =
   | 'overview'
   | 'users'
-  | 'sellers'
   | 'products'
   | 'orders'
   | 'categories'
   | 'home-categories'
-  | 'deals'
   | 'coupons'
-  | 'tickets';
+  | 'tickets'
+  | 'subscribers'
+  | 'maison'
+  | 'homepage';
 
 type AdminDashboardProps = {
   isAdmin: boolean;
@@ -31,18 +32,27 @@ interface SupportTicket {
   createdAt: string;
 }
 
+interface Subscriber {
+  id: number;
+  email: string;
+}
+
 const ADMIN_TABS: { id: AdminTab; label: string }[] = [
   { id: 'overview', label: 'Overview' },
   { id: 'users', label: 'Users' },
-  { id: 'sellers', label: 'Sellers' },
   { id: 'products', label: 'Products' },
   { id: 'orders', label: 'Orders' },
   { id: 'tickets', label: 'Tickets' },
+  { id: 'subscribers', label: 'Subscribers' },
   { id: 'categories', label: 'Categories' },
   { id: 'home-categories', label: 'Home categories' },
-  { id: 'deals', label: 'Deals' },
   { id: 'coupons', label: 'Coupons' },
+  { id: 'maison', label: 'Maison' },
+  { id: 'homepage', label: 'Homepage' },
 ];
+
+const HOME_SECTION_TYPES: HomeSectionType[] = ['HERO', 'GALLERY', 'TESTIMONIAL', 'LIFESTYLE', 'BRANDING', 'PROFILE'];
+const MAISON_SECTION_TYPES: MaisonSectionType[] = ['HERO', 'MANIFESTO', 'CRAFT', 'STANDARD'];
 
 const ACCOUNT_STATUS_OPTIONS = [
   'PENDING_VERIFICATION',
@@ -63,14 +73,15 @@ const COUPON_TYPES = ['PERCENTAGE', 'FIXED_AMOUNT'];
 const USER_ROLE_OPTIONS = ['ROLE_CUSTOMER', 'ROLE_SELLER', 'ROLE_ADMIN'];
 
 const EMPTY_USERS: User[] = [];
-const EMPTY_SELLERS: Seller[] = [];
 const EMPTY_PRODUCTS: ProductDTO[] = [];
 const EMPTY_ORDERS: OrderDTO[] = [];
 const EMPTY_CATEGORIES: Category[] = [];
 const EMPTY_HOME_CATEGORIES: HomeCategory[] = [];
-const EMPTY_DEALS: DealDTO[] = [];
 const EMPTY_COUPONS: CouponDTO[] = [];
 const EMPTY_TICKETS: SupportTicket[] = [];
+const EMPTY_SUBSCRIBERS: Subscriber[] = [];
+const EMPTY_MAISON_SECTIONS: MaisonSection[] = [];
+const EMPTY_HOME_SECTIONS: HomeSection[] = [];
 
 export function StatusBadge({ status }: { status: string }) {
   const getStatusClass = (s: string) => {
@@ -103,21 +114,17 @@ function AdminDashboard({ isAdmin, onToast, onProductsChanged }: AdminDashboardP
 
   const isOverview = activeTab === 'overview';
   const isUsersTab = activeTab === 'users';
-  const isSellersTab = activeTab === 'sellers';
   const isProductsTab = activeTab === 'products';
   const isOrdersTab = activeTab === 'orders';
   const isCategoriesTab = activeTab === 'categories';
   const isHomeCategoriesTab = activeTab === 'home-categories';
-  const isDealsTab = activeTab === 'deals';
   const isCouponsTab = activeTab === 'coupons';
   const isTicketsTab = activeTab === 'tickets';
+  const isSubscribersTab = activeTab === 'subscribers';
+  const isMaisonTab = activeTab === 'maison';
+  const isHomepageTab = activeTab === 'homepage';
 
   const usersQuery = useUsers(isUsersTab || isOverview);
-  const sellersQuery = useQuery({
-    queryKey: ['admin', 'sellers'],
-    queryFn: async () => unwrap((await api.get('/api/admin/sellers')).data),
-    enabled: isSellersTab || isOverview,
-  });
   const productsQuery = useQuery({
     queryKey: ['admin', 'products'],
     queryFn: async () => unwrap((await api.get('/api/admin/products')).data),
@@ -136,12 +143,7 @@ function AdminDashboard({ isAdmin, onToast, onProductsChanged }: AdminDashboardP
   const homeCategoriesQuery = useQuery({
     queryKey: ['admin', 'home-categories'],
     queryFn: async () => unwrap((await api.get('/api/admin/home-categories')).data),
-    enabled: isHomeCategoriesTab || isDealsTab || isOverview,
-  });
-  const dealsQuery = useQuery({
-    queryKey: ['deals'],
-    queryFn: async () => unwrap((await api.get('/api/deals')).data),
-    enabled: isDealsTab || isOverview,
+    enabled: isHomeCategoriesTab || isOverview,
   });
   const couponsQuery = useQuery({
     queryKey: ['coupons'],
@@ -153,22 +155,38 @@ function AdminDashboard({ isAdmin, onToast, onProductsChanged }: AdminDashboardP
     queryFn: async () => unwrap((await api.get('/api/admin/support/tickets')).data),
     enabled: isTicketsTab || isOverview,
   });
+  const subscribersQuery = useQuery({
+    queryKey: ['admin', 'subscribers'],
+    queryFn: async () => unwrap((await api.get('/api/admin/newsletter')).data),
+    enabled: isSubscribersTab || isOverview,
+  });
+  const maisonSectionsQuery = useQuery({
+    queryKey: ['admin', 'maison-sections'],
+    queryFn: async () => unwrap((await api.get('/api/admin/maison/sections')).data),
+    enabled: isMaisonTab || isOverview,
+  });
+  const homeSectionsQuery = useQuery({
+    queryKey: ['admin', 'home-sections'],
+    queryFn: async () => unwrap((await api.get('/api/admin/home/sections')).data),
+    enabled: isHomepageTab || isOverview,
+  });
 
   const users = usersQuery.data ?? EMPTY_USERS;
-  const sellers = sellersQuery.data ?? EMPTY_SELLERS;
   const products = productsQuery.data ?? EMPTY_PRODUCTS;
   const orders = ordersQuery.data ?? EMPTY_ORDERS;
   const categories = categoriesQuery.data ?? EMPTY_CATEGORIES;
   const homeCategories = homeCategoriesQuery.data ?? EMPTY_HOME_CATEGORIES;
-  const deals = dealsQuery.data ?? EMPTY_DEALS;
   const coupons = couponsQuery.data ?? EMPTY_COUPONS;
   const tickets = ticketsQuery.data ?? EMPTY_TICKETS;
+  const subscribers = subscribersQuery.data ?? EMPTY_SUBSCRIBERS;
+  const maisonSections = maisonSectionsQuery.data ?? EMPTY_MAISON_SECTIONS;
+  const homeSections = homeSectionsQuery.data ?? EMPTY_HOME_SECTIONS;
 
   const [categoryForm, setCategoryForm] = useState({ name: '', categoryId: '', level: '', parentId: '' });
   const [categoryUpdate, setCategoryUpdate] = useState({ id: '', name: '', categoryId: '', level: '', parentId: '' });
 
+  const [userForm, setUserForm] = useState({ fullName: '', email: '', password: '', role: USER_ROLE_OPTIONS[0] });
   const [userUpdate, setUserUpdate] = useState({ id: '', role: USER_ROLE_OPTIONS[0] });
-  const [sellerUpdate, setSellerUpdate] = useState({ id: '', status: ACCOUNT_STATUS_OPTIONS[0] });
 
   const [productForm, setProductForm] = useState({
     id: '',
@@ -234,9 +252,6 @@ function AdminDashboard({ isAdmin, onToast, onProductsChanged }: AdminDashboardP
   });
   const [homeCategoryUpdate, setHomeCategoryUpdate] = useState({ id: '', image: '', categoryId: '' });
 
-  const [dealForm, setDealForm] = useState({ discount: '', homeCategoryId: '' });
-  const [dealUpdate, setDealUpdate] = useState({ id: '', discount: '', homeCategoryId: '' });
-
   const [couponForm, setCouponForm] = useState({
     code: '',
     discountType: COUPON_TYPES[0],
@@ -258,19 +273,68 @@ function AdminDashboard({ isAdmin, onToast, onProductsChanged }: AdminDashboardP
     active: true,
   });
 
+  const [maisonForm, setMaisonForm] = useState({
+    sectionType: MAISON_SECTION_TYPES[0],
+    title: '',
+    description: '',
+    image: '',
+    videoUrl: '',
+    buttonText: '',
+    displayOrder: '0',
+  });
+
+  const [maisonUpdate, setMaisonUpdate] = useState({
+    id: '',
+    sectionType: MAISON_SECTION_TYPES[0],
+    title: '',
+    description: '',
+    image: '',
+    videoUrl: '',
+    buttonText: '',
+    displayOrder: '0',
+  });
+
+  const [homeSectionForm, setHomeSectionForm] = useState({
+    sectionType: HOME_SECTION_TYPES[0],
+    title: '',
+    subtitle: '',
+    description: '',
+    mainImage: '',
+    videoUrl: '',
+    productThumbnail: '',
+    buttonText: '',
+    buttonLink: '',
+    displayOrder: '0',
+  });
+
+  const [homeSectionUpdate, setHomeSectionUpdate] = useState({
+    id: '',
+    sectionType: HOME_SECTION_TYPES[0],
+    title: '',
+    subtitle: '',
+    description: '',
+    mainImage: '',
+    videoUrl: '',
+    productThumbnail: '',
+    buttonText: '',
+    buttonLink: '',
+    displayOrder: '0',
+  });
+
   const metrics = useMemo(() => {
     return {
       users: users.length,
-      sellers: sellers.length,
       products: products.length,
       orders: orders.length,
       tickets: tickets.length,
       categories: categories.length,
       homeCategories: homeCategories.length,
-      deals: deals.length,
       coupons: coupons.length,
+      subscribers: subscribers.length,
+      maison: maisonSections.length,
+      homepage: homeSections.length,
     };
-  }, [users, sellers, products, orders, categories, homeCategories, deals, coupons, tickets]);
+  }, [users, products, orders, categories, homeCategories, coupons, tickets, subscribers, maisonSections, homeSections]);
 
   const getErrorMessage = (err: unknown, fallback: string) => {
     if (typeof err === 'string') return err;
@@ -297,18 +361,17 @@ function AdminDashboard({ isAdmin, onToast, onProductsChanged }: AdminDashboardP
 
   const queryLoading = isOverview
     ? usersQuery.isLoading ||
-      sellersQuery.isLoading ||
       productsQuery.isLoading ||
       ordersQuery.isLoading ||
       categoriesQuery.isLoading ||
       homeCategoriesQuery.isLoading ||
-      dealsQuery.isLoading ||
       couponsQuery.isLoading ||
-      ticketsQuery.isLoading
+      ticketsQuery.isLoading ||
+      subscribersQuery.isLoading ||
+      maisonSectionsQuery.isLoading ||
+      homeSectionsQuery.isLoading
     : isUsersTab
     ? usersQuery.isLoading
-    : isSellersTab
-    ? sellersQuery.isLoading
     : isProductsTab
     ? productsQuery.isLoading
     : isOrdersTab
@@ -317,28 +380,31 @@ function AdminDashboard({ isAdmin, onToast, onProductsChanged }: AdminDashboardP
     ? categoriesQuery.isLoading
     : isHomeCategoriesTab
     ? homeCategoriesQuery.isLoading
-    : isDealsTab
-    ? dealsQuery.isLoading || homeCategoriesQuery.isLoading
     : isCouponsTab
     ? couponsQuery.isLoading
     : isTicketsTab
     ? ticketsQuery.isLoading
+    : isSubscribersTab
+    ? subscribersQuery.isLoading
+    : isMaisonTab
+    ? maisonSectionsQuery.isLoading
+    : isHomepageTab
+    ? homeSectionsQuery.isLoading
     : false;
 
   const queryError = isOverview
     ? resolveError(usersQuery.error, 'Failed to load users.') ||
-      resolveError(sellersQuery.error, 'Failed to load sellers.') ||
       resolveError(productsQuery.error, 'Failed to load products.') ||
       resolveError(ordersQuery.error, 'Failed to load orders.') ||
       resolveError(categoriesQuery.error, 'Failed to load categories.') ||
       resolveError(homeCategoriesQuery.error, 'Failed to load home categories.') ||
-      resolveError(dealsQuery.error, 'Failed to load deals.') ||
       resolveError(couponsQuery.error, 'Failed to load coupons.') ||
-      resolveError(ticketsQuery.error, 'Failed to load tickets.')
+      resolveError(ticketsQuery.error, 'Failed to load tickets.') ||
+      resolveError(subscribersQuery.error, 'Failed to load subscribers.') ||
+      resolveError(maisonSectionsQuery.error, 'Failed to load maison sections.') ||
+      resolveError(homeSectionsQuery.error, 'Failed to load home sections.')
     : isUsersTab
     ? resolveError(usersQuery.error, 'Failed to load users.')
-    : isSellersTab
-    ? resolveError(sellersQuery.error, 'Failed to load sellers.')
     : isProductsTab
     ? resolveError(productsQuery.error, 'Failed to load products.')
     : isOrdersTab
@@ -347,13 +413,16 @@ function AdminDashboard({ isAdmin, onToast, onProductsChanged }: AdminDashboardP
     ? resolveError(categoriesQuery.error, 'Failed to load categories.')
     : isHomeCategoriesTab
     ? resolveError(homeCategoriesQuery.error, 'Failed to load home categories.')
-    : isDealsTab
-    ? resolveError(dealsQuery.error, 'Failed to load deals.') ||
-      resolveError(homeCategoriesQuery.error, 'Failed to load home categories.')
     : isCouponsTab
     ? resolveError(couponsQuery.error, 'Failed to load coupons.')
     : isTicketsTab
     ? resolveError(ticketsQuery.error, 'Failed to load tickets.')
+    : isSubscribersTab
+    ? resolveError(subscribersQuery.error, 'Failed to load subscribers.')
+    : isMaisonTab
+    ? resolveError(maisonSectionsQuery.error, 'Failed to load maison sections.')
+    : isHomepageTab
+    ? resolveError(homeSectionsQuery.error, 'Failed to load home sections.')
     : null;
 
   const loading = actionLoading || queryLoading;
@@ -372,20 +441,19 @@ function AdminDashboard({ isAdmin, onToast, onProductsChanged }: AdminDashboardP
   const handleRefresh = () => {
     if (isOverview) {
       queryClient.invalidateQueries({ queryKey: ['admin', 'users'] });
-      queryClient.invalidateQueries({ queryKey: ['admin', 'sellers'] });
       queryClient.invalidateQueries({ queryKey: ['admin', 'products'] });
       queryClient.invalidateQueries({ queryKey: ['admin', 'orders'] });
       queryClient.invalidateQueries({ queryKey: ['admin', 'categories'] });
       queryClient.invalidateQueries({ queryKey: ['admin', 'home-categories'] });
       queryClient.invalidateQueries({ queryKey: ['admin', 'tickets'] });
-      queryClient.invalidateQueries({ queryKey: ['deals'] });
+      queryClient.invalidateQueries({ queryKey: ['admin', 'subscribers'] });
+      queryClient.invalidateQueries({ queryKey: ['admin', 'maison-sections'] });
+      queryClient.invalidateQueries({ queryKey: ['admin', 'home-sections'] });
       queryClient.invalidateQueries({ queryKey: ['coupons'] });
       return;
     }
     if (isUsersTab) {
       queryClient.invalidateQueries({ queryKey: ['admin', 'users'] });
-    } else if (isSellersTab) {
-      queryClient.invalidateQueries({ queryKey: ['admin', 'sellers'] });
     } else if (isProductsTab) {
       queryClient.invalidateQueries({ queryKey: ['admin', 'products'] });
     } else if (isOrdersTab) {
@@ -394,13 +462,16 @@ function AdminDashboard({ isAdmin, onToast, onProductsChanged }: AdminDashboardP
       queryClient.invalidateQueries({ queryKey: ['admin', 'categories'] });
     } else if (isHomeCategoriesTab) {
       queryClient.invalidateQueries({ queryKey: ['admin', 'home-categories'] });
-    } else if (isDealsTab) {
-      queryClient.invalidateQueries({ queryKey: ['deals'] });
-      queryClient.invalidateQueries({ queryKey: ['admin', 'home-categories'] });
     } else if (isCouponsTab) {
       queryClient.invalidateQueries({ queryKey: ['coupons'] });
     } else if (isTicketsTab) {
       queryClient.invalidateQueries({ queryKey: ['admin', 'tickets'] });
+    } else if (isSubscribersTab) {
+      queryClient.invalidateQueries({ queryKey: ['admin', 'subscribers'] });
+    } else if (isMaisonTab) {
+      queryClient.invalidateQueries({ queryKey: ['admin', 'maison-sections'] });
+    } else if (isHomepageTab) {
+      queryClient.invalidateQueries({ queryKey: ['admin', 'home-sections'] });
     }
   };
 
@@ -422,22 +493,6 @@ function AdminDashboard({ isAdmin, onToast, onProductsChanged }: AdminDashboardP
       setActionLoading(false);
     }
   };
-
-  const handleSellerStatusUpdate = (sellerId: number, status: string) =>
-    runAction(
-      () => api.patch(`/api/admin/sellers/${sellerId}/status`, null, { params: { status } }),
-      'Seller status updated.',
-      'Failed to update seller status.',
-      () => queryClient.invalidateQueries({ queryKey: ['admin', 'sellers'] })
-    );
-
-  const handleSellerDelete = (sellerId: number) =>
-    runAction(
-      () => api.delete(`/api/admin/sellers/${sellerId}`),
-      'Seller deleted.',
-      'Failed to delete seller.',
-      () => queryClient.invalidateQueries({ queryKey: ['admin', 'sellers'] })
-    );
 
   const handleProductDelete = (productId: number) =>
     runAction(
@@ -466,14 +521,6 @@ function AdminDashboard({ isAdmin, onToast, onProductsChanged }: AdminDashboardP
       () => queryClient.invalidateQueries({ queryKey: ['admin', 'tickets'] })
     );
 
-  const handleUserRoleUpdate = (userId: number, role: string) =>
-    runAction(
-      () => api.put(`/api/admin/users/${userId}`, { role }),
-      'User role updated. Changes will take effect on next login.',
-      'Failed to update user role.',
-      () => queryClient.invalidateQueries({ queryKey: ['admin', 'users'] })
-    );
-
   const handleUserDelete = (userId: number) =>
     runAction(
       () => api.delete(`/api/admin/users/${userId}`),
@@ -495,15 +542,14 @@ function AdminDashboard({ isAdmin, onToast, onProductsChanged }: AdminDashboardP
     );
   };
 
-  const handleUpdateSeller = () => {
-    if (!sellerUpdate.id) return;
+  const handleCreateUser = () => {
     runAction(
-      () => api.patch(`/api/admin/sellers/${sellerUpdate.id}/status`, null, { params: { status: sellerUpdate.status } }),
-      'Seller status updated successfully.',
-      'Failed to update seller status.',
+      () => api.post('/api/admin/users', userForm),
+      'User created successfully.',
+      'Failed to create user.',
       () => {
-        setSellerUpdate({ id: '', status: ACCOUNT_STATUS_OPTIONS[0] });
-        queryClient.invalidateQueries({ queryKey: ['admin', 'sellers'] });
+        setUserForm({ fullName: '', email: '', password: '', role: USER_ROLE_OPTIONS[0] });
+        queryClient.invalidateQueries({ queryKey: ['admin', 'users'] });
       }
     );
   };
@@ -522,13 +568,19 @@ function AdminDashboard({ isAdmin, onToast, onProductsChanged }: AdminDashboardP
       const response = await api.post('/api/upload', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
-      const imageUrl = response.data.message; // The URL is returned in the message field
+      const imageUrl = response.data.message;
       
-      const setter = isUpdate ? setProductUpdate : setProductForm;
-      setter((prev: any) => ({
-        ...prev,
-        [field]: prev[field] ? `${prev[field]}, ${imageUrl}` : imageUrl,
-      }));
+      if (isUpdate) {
+        setProductUpdate((prev) => ({
+          ...prev,
+          [field]: prev[field as keyof typeof prev] ? `${prev[field as keyof typeof prev]}, ${imageUrl}` : imageUrl,
+        }));
+      } else {
+        setProductForm((prev) => ({
+          ...prev,
+          [field]: prev[field as keyof typeof prev] ? `${prev[field as keyof typeof prev]}, ${imageUrl}` : imageUrl,
+        }));
+      }
 
       onToast?.('Image uploaded successfully');
     } catch (err) {
@@ -536,6 +588,20 @@ function AdminDashboard({ isAdmin, onToast, onProductsChanged }: AdminDashboardP
     } finally {
       setUploading(false);
     }
+  };
+
+  const updateProductFormField = (field: string, value: any) => {
+    setProductForm((prev) => ({
+      ...prev,
+      fullCard: { ...prev.fullCard, [field]: value }
+    }));
+  };
+
+  const updateProductUpdateField = (field: string, value: any) => {
+    setProductUpdate((prev) => ({
+      ...prev,
+      fullCard: { ...prev.fullCard, [field]: value }
+    }));
   };
 
   const handleCreateProduct = () => {
@@ -659,6 +725,7 @@ function AdminDashboard({ isAdmin, onToast, onProductsChanged }: AdminDashboardP
       () => {
         setCategoryForm({ name: '', categoryId: '', level: '', parentId: '' });
         queryClient.invalidateQueries({ queryKey: ['admin', 'categories'] });
+        queryClient.invalidateQueries({ queryKey: ['categories'] });
       }
     );
 
@@ -677,6 +744,7 @@ function AdminDashboard({ isAdmin, onToast, onProductsChanged }: AdminDashboardP
       () => {
         setCategoryUpdate({ id: '', name: '', categoryId: '', level: '', parentId: '' });
         queryClient.invalidateQueries({ queryKey: ['admin', 'categories'] });
+        queryClient.invalidateQueries({ queryKey: ['categories'] });
       }
     );
   };
@@ -686,7 +754,10 @@ function AdminDashboard({ isAdmin, onToast, onProductsChanged }: AdminDashboardP
       () => api.delete(`/api/admin/categories/${categoryId}`),
       'Category deleted.',
       'Failed to delete category.',
-      () => queryClient.invalidateQueries({ queryKey: ['admin', 'categories'] })
+      () => {
+        queryClient.invalidateQueries({ queryKey: ['admin', 'categories'] });
+        queryClient.invalidateQueries({ queryKey: ['categories'] });
+      }
     );
 
   const handleCreateHomeCategory = () =>
@@ -722,46 +793,6 @@ function AdminDashboard({ isAdmin, onToast, onProductsChanged }: AdminDashboardP
       }
     );
   };
-
-  const handleCreateDeal = () =>
-    runAction(
-      () =>
-        api.post('/api/admin/deals', {
-          discount: Number(dealForm.discount),
-          homeCategoryId: Number(dealForm.homeCategoryId),
-        }),
-      'Deal created.',
-      'Failed to create deal.',
-      () => {
-        setDealForm({ discount: '', homeCategoryId: '' });
-        queryClient.invalidateQueries({ queryKey: ['deals'] });
-      }
-    );
-
-  const handleUpdateDeal = () => {
-    if (!dealUpdate.id) return;
-    runAction(
-      () =>
-        api.put(`/api/admin/deals/${dealUpdate.id}`, {
-          discount: dealUpdate.discount ? Number(dealUpdate.discount) : undefined,
-          category: dealUpdate.homeCategoryId ? { id: Number(dealUpdate.homeCategoryId) } : undefined,
-        }),
-      'Deal updated.',
-      'Failed to update deal.',
-      () => {
-        setDealUpdate({ id: '', discount: '', homeCategoryId: '' });
-        queryClient.invalidateQueries({ queryKey: ['deals'] });
-      }
-    );
-  };
-
-  const handleDeleteDeal = (dealId: number) =>
-    runAction(
-      () => api.delete(`/api/admin/deals/${dealId}`),
-      'Deal deleted.',
-      'Failed to delete deal.',
-      () => queryClient.invalidateQueries({ queryKey: ['deals'] })
-    );
 
   const handleCreateCoupon = () =>
     runAction(
@@ -830,13 +861,125 @@ function AdminDashboard({ isAdmin, onToast, onProductsChanged }: AdminDashboardP
       () => queryClient.invalidateQueries({ queryKey: ['coupons'] })
     );
 
+  const handleSubscriberDelete = (id: number) =>
+    runAction(
+      () => api.delete(`/api/admin/newsletter/${id}`),
+      'Subscriber removed.',
+      'Failed to remove subscriber.',
+      () => queryClient.invalidateQueries({ queryKey: ['admin', 'subscribers'] })
+    );
+
+  const handleCreateMaisonSection = () =>
+    runAction(
+      () => api.post('/api/admin/maison/sections', { ...maisonForm, displayOrder: Number(maisonForm.displayOrder) }),
+      'Maison section created.',
+      'Failed to create section.',
+      () => {
+        setMaisonForm({
+          sectionType: MAISON_SECTION_TYPES[0],
+          title: '',
+          description: '',
+          image: '',
+          videoUrl: '',
+          buttonText: '',
+          displayOrder: '0',
+        });
+        queryClient.invalidateQueries({ queryKey: ['admin', 'maison-sections'] });
+      }
+    );
+
+  const handleUpdateMaisonSection = () => {
+    if (!maisonUpdate.id) return;
+    runAction(
+      () => api.put(`/api/admin/maison/sections/${maisonUpdate.id}`, { ...maisonUpdate, displayOrder: Number(maisonUpdate.displayOrder) }),
+      'Maison section updated.',
+      'Failed to update section.',
+      () => {
+        setMaisonUpdate({
+          id: '',
+          sectionType: MAISON_SECTION_TYPES[0],
+          title: '',
+          description: '',
+          image: '',
+          videoUrl: '',
+          buttonText: '',
+          displayOrder: '0',
+        });
+        queryClient.invalidateQueries({ queryKey: ['admin', 'maison-sections'] });
+      }
+    );
+  };
+
+  const handleDeleteMaisonSection = (id: number) =>
+    runAction(
+      () => api.delete(`/api/admin/maison/sections/${id}`),
+      'Maison section deleted.',
+      'Failed to delete section.',
+      () => queryClient.invalidateQueries({ queryKey: ['admin', 'maison-sections'] })
+    );
+
+  const handleCreateHomeSection = () =>
+    runAction(
+      () => api.post('/api/admin/home/sections', { ...homeSectionForm, displayOrder: Number(homeSectionForm.displayOrder) }),
+      'Home section created.',
+      'Failed to create home section.',
+      () => {
+        setHomeSectionForm({
+          sectionType: HOME_SECTION_TYPES[0],
+          title: '',
+          subtitle: '',
+          description: '',
+          mainImage: '',
+          videoUrl: '',
+          productThumbnail: '',
+          buttonText: '',
+          buttonLink: '',
+          displayOrder: '0',
+        });
+        queryClient.invalidateQueries({ queryKey: ['admin', 'home-sections'] });
+      }
+    );
+
+  const handleUpdateHomeSection = () => {
+    if (!homeSectionUpdate.id) return;
+    runAction(
+      () => api.put(`/api/admin/home/sections/${homeSectionUpdate.id}`, { ...homeSectionUpdate, displayOrder: Number(homeSectionUpdate.displayOrder) }),
+      'Home section updated.',
+      'Failed to update home section.',
+      () => {
+        setHomeSectionUpdate({
+          id: '',
+          sectionType: HOME_SECTION_TYPES[0],
+          title: '',
+          subtitle: '',
+          description: '',
+          mainImage: '',
+          videoUrl: '',
+          productThumbnail: '',
+          buttonText: '',
+          buttonLink: '',
+          displayOrder: '0',
+        });
+        queryClient.invalidateQueries({ queryKey: ['admin', 'home-sections'] });
+      }
+    );
+  };
+
+  const handleDeleteHomeSection = (id: number) =>
+    runAction(
+      () => api.delete(`/api/admin/home/sections/${id}`),
+      'Home section deleted.',
+      'Failed to delete home section.',
+      () => queryClient.invalidateQueries({ queryKey: ['admin', 'home-sections'] })
+    );
+
   if (!isAdmin) {
     return (
       <section className="admin-view">
         <div className="admin-hero">
           <p className="eyebrow">Admin access</p>
           <h2>Admin dashboard</h2>
-          <p className="lede">Sign in with an admin account to manage users, sellers, orders, and promos.</p>
+          <p className="lede">Sign in with an admin account to manage users, orders, and promotions.</p>
         </div>
       </section>
     );
@@ -920,6 +1063,52 @@ function AdminDashboard({ isAdmin, onToast, onProductsChanged }: AdminDashboardP
             ))}
           </div>
           <div className="admin-form">
+            <h3>Create user</h3>
+            <label>
+              Full Name
+              <input
+                value={userForm.fullName}
+                onChange={(e) => setUserForm((prev) => ({ ...prev, fullName: e.target.value }))}
+                placeholder="Required"
+              />
+            </label>
+            <label>
+              Email
+              <input
+                type="email"
+                value={userForm.email}
+                onChange={(e) => setUserForm((prev) => ({ ...prev, email: e.target.value }))}
+                placeholder="Required"
+              />
+            </label>
+            <label>
+              Password
+              <input
+                type="password"
+                value={userForm.password}
+                onChange={(e) => setUserForm((prev) => ({ ...prev, password: e.target.value }))}
+                placeholder="Required"
+              />
+            </label>
+            <label>
+              Role
+              <select
+                value={userForm.role}
+                onChange={(e) => setUserForm((prev) => ({ ...prev, role: e.target.value }))}
+              >
+                {USER_ROLE_OPTIONS.map((role) => (
+                  <option key={role} value={role}>
+                    {role.replace('ROLE_', '')}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button className="solid" onClick={handleCreateUser} disabled={!userForm.email || !userForm.password}>
+              Create
+            </button>
+
+            <hr style={{ margin: '40px 0', border: 'none', borderTop: '1px solid #eee' }} />
+
             <h3>Update user</h3>
             <label>
               User ID
@@ -950,45 +1139,14 @@ function AdminDashboard({ isAdmin, onToast, onProductsChanged }: AdminDashboardP
                 )}
               </select>
             </label>
-            <button className="solid" onClick={handleUpdateUser} disabled={!userUpdate.id || USER_ROLE_OPTIONS.includes(userUpdate.role) && userUpdate.role === users.find(u => String(u.id) === userUpdate.id)?.role}>
+            <button 
+              className="solid" 
+              onClick={handleUpdateUser} 
+              disabled={!userUpdate.id || (userUpdate.role === users.find(u => String(u.id) === userUpdate.id)?.role)}
+            >
               Update
             </button>
           </div>
-        </div>
-      )}
-
-      {activeTab === 'sellers' && (
-        <div className="admin-table">
-          <div className="admin-row admin-row-head">
-            <span>ID</span>
-            <span>Seller</span>
-            <span>Email</span>
-            <span>Status</span>
-            <span>Actions</span>
-          </div>
-          {sellers.map((seller) => (
-            <div className="admin-row" key={seller.id}>
-              <span>{seller.id}</span>
-              <span>{seller.sellerName || 'N/A'}</span>
-              <span>{seller.email}</span>
-              <span>{seller.accountStatus}</span>
-              <span className="admin-actions">
-                <select
-                  defaultValue={seller.accountStatus}
-                  onChange={(e) => handleSellerStatusUpdate(seller.id, e.target.value)}
-                >
-                  {ACCOUNT_STATUS_OPTIONS.map((status) => (
-                    <option key={status} value={status}>
-                      {status}
-                    </option>
-                  ))}
-                </select>
-                <button className="ghost" onClick={() => handleSellerDelete(seller.id)}>
-                  Delete
-                </button>
-              </span>
-            </div>
-          ))}
         </div>
       )}
 
@@ -1016,13 +1174,14 @@ function AdminDashboard({ isAdmin, onToast, onProductsChanged }: AdminDashboardP
                   quantity: String(product.quantity || 0),
                   color: product.color || '',
                   size: product.size || '',
-                  images: product.images?.map(img => img.imageUrl).join(', ') || '',
-                  fullCardImages: product.fullCardImages?.join(', ') || '',
+                  images: Array.isArray(product.images) ? product.images.join(', ') : '',
+                  fullCardImages: Array.isArray(product.fullCardImages) ? product.fullCardImages.join(', ') : '',
                   fullCard: {
                     eyebrow: product.fullCard?.eyebrow || '',
                     headline: product.fullCard?.headline || '',
                     body: product.fullCard?.body || '',
                     videoUrl: product.fullCard?.videoUrl || '',
+                    videoThumbnail: product.fullCard?.videoThumbnail || '',
                     topNotes: product.fullCard?.topNotes || '',
                     heartNotes: product.fullCard?.heartNotes || '',
                     baseNotes: product.fullCard?.baseNotes || '',
@@ -1164,46 +1323,75 @@ function AdminDashboard({ isAdmin, onToast, onProductsChanged }: AdminDashboardP
             <h4 style={{ margin: '20px 0 10px' }}>Full Card (Detailed View)</h4>
             <label>
               Eyebrow (e.g. A Modern Twist)
-              <input value={productForm.fullCard.eyebrow} onChange={(e) => setProductForm(p => ({ ...p, fullCard: { ...p.fullCard, eyebrow: e.target.value } }))} />
+              <input 
+                value={productForm.fullCard.eyebrow} 
+                onChange={(e) => updateProductFormField('eyebrow', e.target.value)} 
+              />
             </label>
             <label>
               Headline
-              <input value={productForm.fullCard.headline} onChange={(e) => setProductForm(p => ({ ...p, fullCard: { ...p.fullCard, headline: e.target.value } }))} />
+              <input 
+                value={productForm.fullCard.headline} 
+                onChange={(e) => updateProductFormField('headline', e.target.value)} 
+              />
             </label>
             <label>
               Body Description
-              <textarea style={{ minHeight: '100px' }} value={productForm.fullCard.body} onChange={(e) => setProductForm(p => ({ ...p, fullCard: { ...p.fullCard, body: e.target.value } }))} />
+              <textarea 
+                style={{ minHeight: '100px' }} 
+                value={productForm.fullCard.body} 
+                onChange={(e) => updateProductFormField('body', e.target.value)} 
+              />
             </label>
             <label>
               Olfactive Notes: Top
-              <input value={productForm.fullCard.topNotes} onChange={(e) => setProductForm(p => ({ ...p, fullCard: { ...p.fullCard, topNotes: e.target.value } }))} />
+              <input 
+                value={productForm.fullCard.topNotes} 
+                onChange={(e) => updateProductFormField('topNotes', e.target.value)} 
+              />
             </label>
             <label>
               Olfactive Notes: Heart
-              <input value={productForm.fullCard.heartNotes} onChange={(e) => setProductForm(p => ({ ...p, fullCard: { ...p.fullCard, heartNotes: e.target.value } }))} />
+              <input 
+                value={productForm.fullCard.heartNotes} 
+                onChange={(e) => updateProductFormField('heartNotes', e.target.value)} 
+              />
             </label>
             <label>
               Olfactive Notes: Base
-              <input value={productForm.fullCard.baseNotes} onChange={(e) => setProductForm(p => ({ ...p, fullCard: { ...p.fullCard, baseNotes: e.target.value } }))} />
+              <input 
+                value={productForm.fullCard.baseNotes} 
+                onChange={(e) => updateProductFormField('baseNotes', e.target.value)} 
+              />
             </label>
             <label>
               Perfumer's Insight
-              <textarea style={{ minHeight: '100px' }} value={productForm.fullCard.houseInsight} onChange={(e) => setProductForm(p => ({ ...p, fullCard: { ...p.fullCard, houseInsight: e.target.value } }))} />
+              <textarea 
+                style={{ minHeight: '100px' }} 
+                value={productForm.fullCard.houseInsight} 
+                onChange={(e) => updateProductFormField('houseInsight', e.target.value)} 
+              />
             </label>
             <label>
               Video URL
-              <input value={productForm.fullCard.videoUrl} onChange={(e) => setProductForm(p => ({ ...p, fullCard: { ...p.fullCard, videoUrl: e.target.value } }))} />
+              <input 
+                value={productForm.fullCard.videoUrl} 
+                onChange={(e) => updateProductFormField('videoUrl', e.target.value)} 
+              />
             </label>
             <label>
               Video Thumbnail URL (Poster)
-              <input value={productForm.fullCard.videoThumbnail} onChange={(e) => setProductForm(p => ({ ...p, fullCard: { ...p.fullCard, videoThumbnail: e.target.value } }))} />
+              <input 
+                value={productForm.fullCard.videoThumbnail} 
+                onChange={(e) => updateProductFormField('videoThumbnail', e.target.value)} 
+              />
             </label>
             <label>
               Upload Video Thumbnail
               <input 
                 type="file" 
                 accept="image/*" 
-                onChange={(e) => handleFileUpload(e, 'fullCardImages', false)} // Note: Using handleFileUpload needs careful field mapping
+                onChange={(e) => handleFileUpload(e, 'fullCardImages', false)} 
                 disabled={uploading}
               />
             </label>
@@ -1294,46 +1482,75 @@ function AdminDashboard({ isAdmin, onToast, onProductsChanged }: AdminDashboardP
             <h4 style={{ margin: '20px 0 10px' }}>Full Card (Detailed View)</h4>
             <label>
               Eyebrow (e.g. A Modern Twist)
-              <input value={productUpdate.fullCard.eyebrow} onChange={(e) => setProductUpdate(p => ({ ...p, fullCard: { ...p.fullCard, eyebrow: e.target.value } }))} />
+              <input 
+                value={productUpdate.fullCard.eyebrow} 
+                onChange={(e) => updateProductUpdateField('eyebrow', e.target.value)} 
+              />
             </label>
             <label>
               Headline
-              <input value={productUpdate.fullCard.headline} onChange={(e) => setProductUpdate(p => ({ ...p, fullCard: { ...p.fullCard, headline: e.target.value } }))} />
+              <input 
+                value={productUpdate.fullCard.headline} 
+                onChange={(e) => updateProductUpdateField('headline', e.target.value)} 
+              />
             </label>
             <label>
               Body Description
-              <textarea style={{ minHeight: '100px' }} value={productUpdate.fullCard.body} onChange={(e) => setProductUpdate(p => ({ ...p, fullCard: { ...p.fullCard, body: e.target.value } }))} />
+              <textarea 
+                style={{ minHeight: '100px' }} 
+                value={productUpdate.fullCard.body} 
+                onChange={(e) => updateProductUpdateField('body', e.target.value)} 
+              />
             </label>
             <label>
               Olfactive Notes: Top
-              <input value={productUpdate.fullCard.topNotes} onChange={(e) => setProductUpdate(p => ({ ...p, fullCard: { ...p.fullCard, topNotes: e.target.value } }))} />
+              <input 
+                value={productUpdate.fullCard.topNotes} 
+                onChange={(e) => updateProductUpdateField('topNotes', e.target.value)} 
+              />
             </label>
             <label>
               Olfactive Notes: Heart
-              <input value={productUpdate.fullCard.heartNotes} onChange={(e) => setProductUpdate(p => ({ ...p, fullCard: { ...p.fullCard, heartNotes: e.target.value } }))} />
+              <input 
+                value={productUpdate.fullCard.heartNotes} 
+                onChange={(e) => updateProductUpdateField('heartNotes', e.target.value)} 
+              />
             </label>
             <label>
               Olfactive Notes: Base
-              <input value={productUpdate.fullCard.baseNotes} onChange={(e) => setProductUpdate(p => ({ ...p, fullCard: { ...p.fullCard, baseNotes: e.target.value } }))} />
+              <input 
+                value={productUpdate.fullCard.baseNotes} 
+                onChange={(e) => updateProductUpdateField('baseNotes', e.target.value)} 
+              />
             </label>
             <label>
               Perfumer's Insight
-              <textarea style={{ minHeight: '100px' }} value={productUpdate.fullCard.houseInsight} onChange={(e) => setProductUpdate(p => ({ ...p, fullCard: { ...p.fullCard, houseInsight: e.target.value } }))} />
+              <textarea 
+                style={{ minHeight: '100px' }} 
+                value={productUpdate.fullCard.houseInsight} 
+                onChange={(e) => updateProductUpdateField('houseInsight', e.target.value)} 
+              />
             </label>
             <label>
               Video URL
-              <input value={productUpdate.fullCard.videoUrl} onChange={(e) => setProductUpdate(p => ({ ...p, fullCard: { ...p.fullCard, videoUrl: e.target.value } }))} />
+              <input 
+                value={productUpdate.fullCard.videoUrl} 
+                onChange={(e) => updateProductUpdateField('videoUrl', e.target.value)} 
+              />
             </label>
             <label>
               Video Thumbnail URL (Poster)
-              <input value={productUpdate.fullCard.videoThumbnail} onChange={(e) => setProductUpdate(p => ({ ...p, fullCard: { ...p.fullCard, videoThumbnail: e.target.value } }))} />
+              <input 
+                value={productUpdate.fullCard.videoThumbnail} 
+                onChange={(e) => updateProductUpdateField('videoThumbnail', e.target.value)} 
+              />
             </label>
             <label>
               Upload Video Thumbnail
               <input 
                 type="file" 
                 accept="image/*" 
-                onChange={(e) => handleFileUpload(e, 'fullCardImages', true)} // Using same helper for simplicity
+                onChange={(e) => handleFileUpload(e, 'fullCardImages', true)} 
                 disabled={uploading}
               />
             </label>
@@ -1616,82 +1833,6 @@ function AdminDashboard({ isAdmin, onToast, onProductsChanged }: AdminDashboardP
         </div>
       )}
 
-      {activeTab === 'deals' && (
-        <div className="admin-split">
-          <div className="admin-table">
-            <div className="admin-row admin-row-head">
-              <span>ID</span>
-              <span>Discount</span>
-              <span>Home category</span>
-              <span>Actions</span>
-            </div>
-            {deals.map((deal) => (
-              <div className="admin-row" key={deal.id}>
-                <span>{deal.id}</span>
-                <span>{deal.discount}%</span>
-                <span>{deal.homeCategoryName || deal.homeCategoryId || 'N/A'}</span>
-                <span className="admin-actions">
-                  <button className="ghost" onClick={() => handleDeleteDeal(deal.id)}>
-                    Delete
-                  </button>
-                </span>
-              </div>
-            ))}
-          </div>
-          <div className="admin-form">
-            <h3>Create deal</h3>
-            <label>
-              Discount (%)
-              <input
-                type="number"
-                value={dealForm.discount}
-                onChange={(e) => setDealForm((prev) => ({ ...prev, discount: e.target.value }))}
-              />
-            </label>
-            <label>
-              Home category ID
-              <input
-                type="number"
-                value={dealForm.homeCategoryId}
-                onChange={(e) => setDealForm((prev) => ({ ...prev, homeCategoryId: e.target.value }))}
-              />
-            </label>
-            <button className="solid" onClick={handleCreateDeal}>
-              Create
-            </button>
-
-            <h3>Update deal</h3>
-            <label>
-              Deal ID
-              <input
-                type="number"
-                value={dealUpdate.id}
-                onChange={(e) => setDealUpdate((prev) => ({ ...prev, id: e.target.value }))}
-              />
-            </label>
-            <label>
-              Discount (%)
-              <input
-                type="number"
-                value={dealUpdate.discount}
-                onChange={(e) => setDealUpdate((prev) => ({ ...prev, discount: e.target.value }))}
-              />
-            </label>
-            <label>
-              Home category ID
-              <input
-                type="number"
-                value={dealUpdate.homeCategoryId}
-                onChange={(e) => setDealUpdate((prev) => ({ ...prev, homeCategoryId: e.target.value }))}
-              />
-            </label>
-            <button className="ghost" onClick={handleUpdateDeal}>
-              Update
-            </button>
-          </div>
-        </div>
-      )}
-
       {activeTab === 'coupons' && (
         <div className="admin-split">
           <div className="admin-table">
@@ -1860,6 +2001,353 @@ function AdminDashboard({ isAdmin, onToast, onProductsChanged }: AdminDashboardP
             <button className="ghost" onClick={handleUpdateCoupon}>
               Update
             </button>
+          </div>
+        </div>
+      )}
+
+      {activeTab === 'subscribers' && (
+        <div className="admin-table">
+          <div className="admin-row admin-row-head">
+            <span>ID</span>
+            <span>Email Address</span>
+            <span>Status</span>
+            <span>Actions</span>
+          </div>
+          {subscribers.map((sub) => (
+            <div className="admin-row" key={sub.id}>
+              <span>{sub.id}</span>
+              <span style={{ fontWeight: '500' }}>{sub.email}</span>
+              <span>
+                <StatusBadge status="ACTIVE" />
+              </span>
+              <span className="admin-actions">
+                <button className="ghost" onClick={() => handleSubscriberDelete(sub.id)}>
+                  Unsubscribe
+                </button>
+              </span>
+            </div>
+          ))}
+          {subscribers.length === 0 && (
+            <div className="panel" style={{ textAlign: 'center', padding: '4rem' }}>
+              No subscribers found in the Atelier Circle.
+            </div>
+          )}
+        </div>
+      )}
+
+      {activeTab === 'maison' && (
+        <div className="admin-split">
+          <div className="admin-table">
+            <div className="admin-row admin-row-head">
+              <span>ID</span>
+              <span>Type</span>
+              <span>Title</span>
+              <span>Order</span>
+              <span>Actions</span>
+            </div>
+            {maisonSections.map((sec) => (
+              <div 
+                className={`admin-row ${maisonUpdate.id === String(sec.id) ? 'active-row' : ''}`} 
+                key={sec.id}
+                onClick={() => setMaisonUpdate({
+                  id: String(sec.id),
+                  sectionType: sec.sectionType,
+                  title: sec.title || '',
+                  description: sec.description || '',
+                  image: sec.image || '',
+                  videoUrl: sec.videoUrl || '',
+                  buttonText: sec.buttonText || '',
+                  displayOrder: String(sec.displayOrder || 0),
+                })}
+                style={{ cursor: 'pointer' }}
+              >
+                <span>{sec.id}</span>
+                <span>{sec.sectionType}</span>
+                <span>{sec.title || 'N/A'}</span>
+                <span>{sec.displayOrder}</span>
+                <span className="admin-actions">
+                  <button className="ghost" onClick={(e) => { e.stopPropagation(); handleDeleteMaisonSection(sec.id); }}>
+                    Delete
+                  </button>
+                </span>
+              </div>
+            ))}
+          </div>
+          <div className="admin-form">
+            <h3>Create Maison Section</h3>
+            <p className="mini" style={{ marginBottom: '20px' }}>Use sections to build the editorial story. Type HERO will be the top split-screen.</p>
+            <label>
+              Section Type
+              <select
+                value={maisonForm.sectionType}
+                onChange={(e) => setMaisonForm((prev) => ({ ...prev, sectionType: e.target.value as MaisonSectionType }))}
+              >
+                {MAISON_SECTION_TYPES.map((t) => (
+                  <option key={t} value={t}>{t}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Editorial Title
+              <input 
+                value={maisonForm.title} 
+                onChange={(e) => setMaisonForm((prev) => ({ ...prev, title: e.target.value }))} 
+                placeholder="e.g. The Artiscentia Manifesto"
+
+              />
+            </label>
+            <label>
+              Narrative Description
+              <textarea 
+                value={maisonForm.description} 
+                onChange={(e) => setMaisonForm((prev) => ({ ...prev, description: e.target.value }))} 
+                placeholder="The deep story behind this section..."
+              />
+            </label>
+            <label>
+              Cover Image URL
+              <input 
+                value={maisonForm.image} 
+                onChange={(e) => setMaisonForm((prev) => ({ ...prev, image: e.target.value }))} 
+                placeholder="Link to high-res JPG/PNG"
+              />
+            </label>
+            <label>
+              Background Video URL (Hero only)
+              <input 
+                value={maisonForm.videoUrl} 
+                onChange={(e) => setMaisonForm((prev) => ({ ...prev, videoUrl: e.target.value }))} 
+                placeholder="Direct link to MP4"
+              />
+            </label>
+            <label>
+              Call to Action Text
+              <input 
+                value={maisonForm.buttonText} 
+                onChange={(e) => setMaisonForm((prev) => ({ ...prev, buttonText: e.target.value }))} 
+                placeholder="e.g. Discover The Craft"
+              />
+            </label>
+            <label>
+              Display Priority (0 = highest)
+              <input 
+                type="number" 
+                value={maisonForm.displayOrder} 
+                onChange={(e) => setMaisonForm((prev) => ({ ...prev, displayOrder: e.target.value }))} 
+              />
+            </label>
+            <button className="solid" onClick={handleCreateMaisonSection}>Create Section</button>
+
+            <hr style={{ margin: '40px 0', border: 'none', borderTop: '1px solid #eee' }} />
+
+            <h3>Update Maison Section</h3>
+            <label>
+              ID (Locked)
+              <input type="number" readOnly value={maisonUpdate.id} placeholder="Select a row above" />
+            </label>
+            <label>
+              Section Type
+              <select
+                value={maisonUpdate.sectionType}
+                onChange={(e) => setMaisonUpdate((prev) => ({ ...prev, sectionType: e.target.value as MaisonSectionType }))}
+              >
+                {MAISON_SECTION_TYPES.map((t) => (
+                  <option key={t} value={t}>{t}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Editorial Title
+              <input value={maisonUpdate.title} onChange={(e) => setMaisonUpdate((prev) => ({ ...prev, title: e.target.value }))} />
+            </label>
+            <label>
+              Narrative Description
+              <textarea value={maisonUpdate.description} onChange={(e) => setMaisonUpdate((prev) => ({ ...prev, description: e.target.value }))} />
+            </label>
+            <label>
+              Cover Image URL
+              <input value={maisonUpdate.image} onChange={(e) => setMaisonUpdate((prev) => ({ ...prev, image: e.target.value }))} />
+            </label>
+            <label>
+              Background Video URL
+              <input value={maisonUpdate.videoUrl} onChange={(e) => setMaisonUpdate((prev) => ({ ...prev, videoUrl: e.target.value }))} />
+            </label>
+            <label>
+              Call to Action Text
+              <input value={maisonUpdate.buttonText} onChange={(e) => setMaisonUpdate((prev) => ({ ...prev, buttonText: e.target.value }))} />
+            </label>
+            <label>
+              Display Priority
+              <input 
+                type="number" 
+                value={maisonUpdate.displayOrder} 
+                onChange={(e) => setMaisonUpdate((prev) => ({ ...prev, displayOrder: e.target.value }))} 
+              />
+            </label>
+            <button className="solid" onClick={handleUpdateMaisonSection} disabled={!maisonUpdate.id}>Apply Changes</button>
+          </div>
+        </div>
+      )}
+
+      {activeTab === 'homepage' && (
+        <div className="admin-split">
+          <div className="admin-table">
+            <div className="admin-row admin-row-head">
+              <span>ID</span>
+              <span>Type</span>
+              <span>Title</span>
+              <span>Priority</span>
+              <span>Actions</span>
+            </div>
+            {homeSections.map((sec) => (
+              <div 
+                className={`admin-row ${homeSectionUpdate.id === String(sec.id) ? 'active-row' : ''}`} 
+                key={sec.id}
+                onClick={() => setHomeSectionUpdate({
+                  id: String(sec.id),
+                  sectionType: sec.sectionType,
+                  title: sec.title || '',
+                  subtitle: sec.subtitle || '',
+                  description: sec.description || '',
+                  mainImage: sec.mainImage || '',
+                  videoUrl: sec.videoUrl || '',
+                  productThumbnail: sec.productThumbnail || '',
+                  buttonText: sec.buttonText || '',
+                  buttonLink: sec.buttonLink || '',
+                  displayOrder: String(sec.displayOrder || 0),
+                })}
+                style={{ cursor: 'pointer' }}
+              >
+                <span>{sec.id}</span>
+                <span>{sec.sectionType}</span>
+                <span>{sec.title || 'N/A'}</span>
+                <span>{sec.displayOrder}</span>
+                <span className="admin-actions">
+                  <button className="ghost" onClick={(e) => { e.stopPropagation(); handleDeleteHomeSection(sec.id); }}>
+                    Delete
+                  </button>
+                </span>
+              </div>
+            ))}
+          </div>
+          <div className="admin-form">
+            <h3>Configure Homepage Section</h3>
+            <p className="mini" style={{ marginBottom: '20px' }}>Build your luxury storefront. HERO type is full-screen entrance.</p>
+            
+            <label>
+              Section Type
+              <select
+                value={homeSectionForm.sectionType}
+                onChange={(e) => setHomeSectionForm((prev) => ({ ...prev, sectionType: e.target.value as HomeSectionType }))}
+              >
+                {HOME_SECTION_TYPES.map((t) => (
+                  <option key={t} value={t}>{t}</option>
+                ))}
+              </select>
+            </label>
+
+            <label>
+              Title (e.g. ARTISCENTIA)
+              <input value={homeSectionForm.title} onChange={(e) => setHomeSectionForm(p => ({ ...p, title: e.target.value }))} />
+            </label>
+
+            <label>
+              Subtitle / Tagline
+              <input value={homeSectionForm.subtitle} onChange={(e) => setHomeSectionForm(p => ({ ...p, subtitle: e.target.value }))} placeholder="The slogan or influencer name" />
+            </label>
+
+            <label>
+              Description / Quote
+              <textarea value={homeSectionForm.description} onChange={(e) => setHomeSectionForm(p => ({ ...p, description: e.target.value }))} />
+            </label>
+
+            <label>
+              Main Visual (Celeb / Lifestyle Image URL)
+              <input value={homeSectionForm.mainImage} onChange={(e) => setHomeSectionForm(p => ({ ...p, mainImage: e.target.value }))} />
+            </label>
+
+            <label>
+              Background Video URL
+              <input value={homeSectionForm.videoUrl} onChange={(e) => setHomeSectionForm(p => ({ ...p, videoUrl: e.target.value }))} />
+            </label>
+
+            <label>
+              Product Visual (Perfume Bottle Image URL)
+              <input value={homeSectionForm.productThumbnail} onChange={(e) => setHomeSectionForm(p => ({ ...p, productThumbnail: e.target.value }))} />
+            </label>
+
+            <label>
+              Button Text
+              <input value={homeSectionForm.buttonText} onChange={(e) => setHomeSectionForm(p => ({ ...p, buttonText: e.target.value }))} />
+            </label>
+
+            <label>
+              Button Link (e.g. /collection)
+              <input value={homeSectionForm.buttonLink} onChange={(e) => setHomeSectionForm(p => ({ ...p, buttonLink: e.target.value }))} />
+            </label>
+
+            <label>
+              Display Priority
+              <input type="number" value={homeSectionForm.displayOrder} onChange={(e) => setHomeSectionForm(p => ({ ...p, displayOrder: e.target.value }))} />
+            </label>
+
+            <button className="solid" onClick={handleCreateHomeSection}>Create Homepage Section</button>
+
+            <hr style={{ margin: '40px 0', border: 'none', borderTop: '1px solid #eee' }} />
+
+            <h3>Update Section</h3>
+            <label>
+              ID (Locked)
+              <input type="number" readOnly value={homeSectionUpdate.id} placeholder="Select a row" />
+            </label>
+            <label>
+              Section Type
+              <select
+                value={homeSectionUpdate.sectionType}
+                onChange={(e) => setHomeSectionUpdate(p => ({ ...p, sectionType: e.target.value as HomeSectionType }))}
+              >
+                {HOME_SECTION_TYPES.map((t) => (
+                  <option key={t} value={t}>{t}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Title
+              <input value={homeSectionUpdate.title} onChange={(e) => setHomeSectionUpdate(p => ({ ...p, title: e.target.value }))} />
+            </label>
+            <label>
+              Subtitle
+              <input value={homeSectionUpdate.subtitle} onChange={(e) => setHomeSectionUpdate(p => ({ ...p, subtitle: e.target.value }))} />
+            </label>
+            <label>
+              Description
+              <textarea value={homeSectionUpdate.description} onChange={(e) => setHomeSectionUpdate(p => ({ ...p, description: e.target.value }))} />
+            </label>
+            <label>
+              Main Visual URL
+              <input value={homeSectionUpdate.mainImage} onChange={(e) => setHomeSectionUpdate(p => ({ ...p, mainImage: e.target.value }))} />
+            </label>
+            <label>
+              Video URL
+              <input value={homeSectionUpdate.videoUrl} onChange={(e) => setHomeSectionUpdate(p => ({ ...p, videoUrl: e.target.value }))} />
+            </label>
+            <label>
+              Product Visual URL
+              <input value={homeSectionUpdate.productThumbnail} onChange={(e) => setHomeSectionUpdate(p => ({ ...p, productThumbnail: e.target.value }))} />
+            </label>
+            <label>
+              Button Text
+              <input value={homeSectionUpdate.buttonText} onChange={(e) => setHomeSectionUpdate(p => ({ ...p, buttonText: e.target.value }))} />
+            </label>
+            <label>
+              Button Link
+              <input value={homeSectionUpdate.buttonLink} onChange={(e) => setHomeSectionUpdate(p => ({ ...p, buttonLink: e.target.value }))} />
+            </label>
+            <label>
+              Display Priority
+              <input type="number" value={homeSectionUpdate.displayOrder} onChange={(e) => setHomeSectionUpdate(p => ({ ...p, displayOrder: e.target.value }))} />
+            </label>
+            <button className="solid" onClick={handleUpdateHomeSection} disabled={!homeSectionUpdate.id}>Update Section</button>
           </div>
         </div>
       )}

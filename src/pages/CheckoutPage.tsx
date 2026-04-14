@@ -26,8 +26,9 @@ function CheckoutPage({
   const { cart } = useCart()
 
   const cartSubtotal = cart?.totalSellingPrice || 0
-  const shippingCost = cart?.shippingCost || 0
-  const cartTotal = (cart?.totalPrice || 0) - (checkout.appliedDiscount || 0)
+  const baseShippingCost = cart?.shippingCost || 0
+  const shippingCost = checkout.shippingMethod === 'express' ? 15 : baseShippingCost
+  const cartTotal = cartSubtotal + shippingCost - (checkout.appliedDiscount || 0)
 
   const updateField = (field: keyof CheckoutAddress) => (event: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     checkout.setCheckoutAddress({ ...checkout.checkoutAddress, [field]: event.target.value })
@@ -131,17 +132,27 @@ function CheckoutPage({
             <div className="form-section">
               <h3 className="section-subtitle">Delivery Method</h3>
               <div className="shipping-options-luxury">
-                <label className="shipping-radio">
-                  <input type="radio" name="shipping" defaultChecked onChange={() => onAction('Standard Shipping selected')} />
+                <label className={`shipping-radio ${checkout.shippingMethod === 'standard' ? 'selected' : ''}`}>
+                  <input 
+                    type="radio" 
+                    name="shipping" 
+                    checked={checkout.shippingMethod === 'standard'} 
+                    onChange={() => checkout.setShippingMethod('standard')} 
+                  />
                   <div className="shipping-details">
                     <span className="method-name">Standard Delivery</span>
                     <span className="method-time">3-5 Business Days</span>
                   </div>
-                  <span className="method-price">Complimentary</span>
+                  <span className="method-price">{baseShippingCost === 0 ? 'Complimentary' : `€${baseShippingCost.toFixed(2)}`}</span>
                 </label>
                 
-                <label className="shipping-radio">
-                  <input type="radio" name="shipping" onChange={() => onAction('Express Shipping selected')} />
+                <label className={`shipping-radio ${checkout.shippingMethod === 'express' ? 'selected' : ''}`}>
+                  <input 
+                    type="radio" 
+                    name="shipping" 
+                    checked={checkout.shippingMethod === 'express'} 
+                    onChange={() => checkout.setShippingMethod('express')} 
+                  />
                   <div className="shipping-details">
                     <span className="method-name">Express Atelier</span>
                     <span className="method-time">1-2 Business Days</span>

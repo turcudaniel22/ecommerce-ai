@@ -20,7 +20,7 @@ export type PageRoute =
 export type PriceRange = [number, number]
 export type ToastType = 'success' | 'error'
 
-type UiState = {
+export type UiState = {
   currentPage: PageRoute
   toast: string | null
   toastType: ToastType
@@ -29,6 +29,8 @@ type UiState = {
   aiOnly: boolean
   priceRange: PriceRange | null
   ratingMin: number
+  gender: string
+  sortBy: string
   selectedProductId: number | null
   productsRefreshToken: number
 }
@@ -42,6 +44,8 @@ const initialState: UiState = {
   aiOnly: false,
   priceRange: null,
   ratingMin: 0,
+  gender: 'unisex',
+  sortBy: 'popularity',
   selectedProductId: null,
   productsRefreshToken: 0
 }
@@ -76,6 +80,12 @@ const uiSlice = createSlice({
     setRatingMin(state, action: PayloadAction<number>) {
       state.ratingMin = action.payload
     },
+    setGender(state, action: PayloadAction<string>) {
+      state.gender = action.payload
+    },
+    setSortBy(state, action: PayloadAction<string>) {
+      state.sortBy = action.payload
+    },
     setSelectedProductId(state, action: PayloadAction<number | null>) {
       state.selectedProductId = action.payload
     },
@@ -93,6 +103,8 @@ export const {
   setPriceRange,
   setQuery,
   setRatingMin,
+  setGender,
+  setSortBy,
   setSelectedProductId,
   setToast,
   bumpProductsRefreshToken

@@ -1,28 +1,16 @@
 import { useParams, useNavigate } from 'react-router-dom'
-import type { PolicyTab } from '../siteSections'
-
-type PolicyContent = {
-  // ... rest of type ...
-}
+import { type PolicyTab, POLICY_TAB_LABELS, POLICY_TAB_CONTENT } from '../siteSections'
 
 type PoliciesPageProps = {
   onSupport: () => void
-}
-
-const POLICY_LABELS: Record<PolicyTab, string> = {
-  // ... rest of labels ...
-}
-
-const POLICY_CONTENT: Record<PolicyTab, PolicyContent> = {
-  // ... rest of content ...
 }
 
 function PoliciesPage({ onSupport }: PoliciesPageProps) {
   const { tab } = useParams<{ tab: string }>()
   const navigate = useNavigate()
   
-  const activeTab: PolicyTab = (tab as PolicyTab) || 'terms'
-  const content = POLICY_CONTENT[activeTab]
+  const activeTab: PolicyTab = (tab as PolicyTab) || 'shipping'
+  const content = POLICY_TAB_CONTENT[activeTab] || POLICY_TAB_CONTENT['shipping']
 
   const handleTabChange = (newTab: PolicyTab) => {
     navigate(`/policies/${newTab}`)
@@ -37,7 +25,7 @@ function PoliciesPage({ onSupport }: PoliciesPageProps) {
       </header>
 
       <div className="editorial-tabs" role="tablist" aria-label="Policy tabs">
-        {(Object.keys(POLICY_LABELS) as PolicyTab[]).map((t) => (
+        {(Object.keys(POLICY_TAB_LABELS) as PolicyTab[]).map((t) => (
           <button
             key={t}
             className={`editorial-tab ${t === activeTab ? 'is-active' : ''}`}
@@ -46,7 +34,7 @@ function PoliciesPage({ onSupport }: PoliciesPageProps) {
             aria-selected={t === activeTab}
             onClick={() => handleTabChange(t)}
           >
-            {POLICY_LABELS[t]}
+            {POLICY_TAB_LABELS[t]}
           </button>
         ))}
       </div>
@@ -62,14 +50,14 @@ function PoliciesPage({ onSupport }: PoliciesPageProps) {
 
       <section className="editorial-cta panel">
         <div>
-          <p className="eyebrow">Need a custom policy pass?</p>
+          <p className="eyebrow">Client Care</p>
           <p className="mini">
-            These pages are a solid storefront baseline, but final legal wording should be reviewed for your market and
-            business model.
+            Have a specific inquiry regarding our artisanal policies or your order? 
+            Our concierge is available for personalized assistance.
           </p>
         </div>
         <button className="ghost" type="button" onClick={onSupport}>
-          Contact support
+          Contact Concierge
         </button>
       </section>
     </section>

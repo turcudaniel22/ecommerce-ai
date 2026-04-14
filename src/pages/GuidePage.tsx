@@ -1,21 +1,9 @@
 import { useParams, useNavigate } from 'react-router-dom'
-import type { GuideTopic } from '../siteSections'
-
-type GuideTopicContent = {
-  // ... rest of type ...
-}
+import { type GuideTopic, GUIDE_TOPIC_LABELS, GUIDE_TOPIC_CONTENT } from '../siteSections'
 
 type GuidePageProps = {
   onShop: () => void
   onSupport: () => void
-}
-
-const GUIDE_CONTENT: Record<GuideTopic, GuideTopicContent> = {
-  // ... rest of content ...
-}
-
-const TOPIC_LABELS: Record<GuideTopic, string> = {
-  // ... rest of labels ...
 }
 
 function GuidePage({ onShop, onSupport }: GuidePageProps) {
@@ -23,7 +11,7 @@ function GuidePage({ onShop, onSupport }: GuidePageProps) {
   const navigate = useNavigate()
   
   const activeTopic: GuideTopic = (topic as GuideTopic) || 'guide'
-  const content = GUIDE_CONTENT[activeTopic]
+  const content = GUIDE_TOPIC_CONTENT[activeTopic] || GUIDE_TOPIC_CONTENT['guide']
 
   const handleTopicChange = (newTopic: GuideTopic) => {
     navigate(`/guide/${newTopic}`)
@@ -38,7 +26,7 @@ function GuidePage({ onShop, onSupport }: GuidePageProps) {
       </header>
 
       <div className="editorial-tabs" role="tablist" aria-label="Guide topics">
-        {(Object.keys(TOPIC_LABELS) as GuideTopic[]).map((t) => (
+        {(Object.keys(GUIDE_TOPIC_LABELS) as GuideTopic[]).map((t) => (
           <button
             key={t}
             className={`editorial-tab ${t === activeTopic ? 'is-active' : ''}`}
@@ -47,14 +35,14 @@ function GuidePage({ onShop, onSupport }: GuidePageProps) {
             aria-selected={t === activeTopic}
             onClick={() => handleTopicChange(t)}
           >
-            {TOPIC_LABELS[t]}
+            {GUIDE_TOPIC_LABELS[t]}
           </button>
         ))}
       </div>
 
       <section className="editorial-split">
         <article className="panel editorial-card">
-          <p className="eyebrow">What this page should do</p>
+          <p className="eyebrow">Key Learnings</p>
           <ul className="editorial-list">
             {content.highlights.map((item) => (
               <li key={item}>{item}</li>

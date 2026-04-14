@@ -1,5 +1,5 @@
 /* eslint-disable react-refresh/only-export-components */
-import { createContext, useState, useContext, useEffect, useCallback } from 'react';
+import { createContext, useState, useContext, useEffect, useCallback, useMemo } from 'react';
 import type { ReactNode } from 'react';
 import { api } from '../services/api';
 import { useAuth } from './AuthContext';
@@ -77,8 +77,17 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         }
     };
 
+    const value = useMemo(() => ({ 
+        cart, 
+        fetchCart, 
+        addToCart, 
+        updateCartItem, 
+        removeFromCart, 
+        loading 
+    }), [cart, fetchCart, addToCart, updateCartItem, removeFromCart, loading]);
+
     return (
-        <CartContext.Provider value={{ cart, fetchCart, addToCart, updateCartItem, removeFromCart, loading }}>
+        <CartContext.Provider value={value}>
             {children}
         </CartContext.Provider>
     );

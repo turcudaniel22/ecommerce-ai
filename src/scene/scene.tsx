@@ -43,7 +43,7 @@ export function BottleBody() {
         anchorX="center"
         anchorY="middle"
       >
-        SCENTIA
+        ARTISCENTIA
       </Text>
     </group>
   );

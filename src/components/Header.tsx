@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react'
-import scentiaLogo from '../assets/scentia-logo.png'
+import artiscentiaLogo from '../assets/artiscentia.png'
+import { useCategories } from '../hooks/useCategories'
 
-type HeaderProps = {
+export type HeaderProps = {
   onCart?: () => void
   onNav?: (item: string) => void
   cartCount?: number
@@ -40,6 +41,21 @@ function Header({
     return () => window.removeEventListener('scroll', handleScroll)
   }, [])
 
+  const { data: categories = [] } = useCategories()
+
+  // We want to show "Main" categories in the nav.
+  // In the seeded data: Beauty(L1) -> Fragrances(L2) -> [Signature, Oud...](L3)
+  // If we show only L1, we only get "Beauty".
+  // Let's show categories that are either L1 or L2 AND have no parent in our filtered list,
+  // OR simply show L2 categories as main links if L1 is just a container.
+  
+  // Reverted to previous logic: Level 2 as main, or Level 1 if no L2 children.
+  const navCategories = categories.filter(cat => cat.level === 2 || (cat.level === 1 && !categories.some(c => c.parentCategory?.id === cat.id)))
+
+  const getSubCategories = (parentId: number) => {
+    return categories.filter(cat => cat.parentCategory?.id === parentId)
+  }
+
   const handleLinkClick = (item: string) => {
     onNav?.(item)
     setIsMenuOpen(false)
@@ -50,8 +66,24 @@ function Header({
     if (!isSearchOpen) onSearchFocus?.()
   }
 
+  const [localSearch, setLocalSearch] = useState(searchQuery || '')
+
+  useEffect(() => {
+    setLocalSearch(searchQuery || '')
+  }, [searchQuery])
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (localSearch !== searchQuery) {
+        onSearchChange?.(localSearch)
+      }
+    }, 400)
+    return () => clearTimeout(timer)
+  }, [localSearch, onSearchChange, searchQuery])
+
   const handleSearchSubmitLocal = (e: React.FormEvent) => {
     e.preventDefault()
+    onSearchChange?.(localSearch)
     onSearchSubmit?.()
     setIsSearchOpen(false)
   }
@@ -80,18 +112,59 @@ function Header({
             )}
           </button>
           <nav className={`desktop-nav ${isMenuOpen ? 'mobile-nav-active' : ''}`}>
-            <a href="#" onClick={(e) => (e.preventDefault(), handleLinkClick('Fragrances'))}>Fragrances</a>
-            <a href="#" onClick={(e) => (e.preventDefault(), handleLinkClick('Maison'))}>Maison</a>
-            <a href="#" onClick={(e) => (e.preventDefault(), handleLinkClick('Journal'))}>Journal</a>
-            <a href="#" onClick={(e) => (e.preventDefault(), handleLinkClick('Concierge'))}>Concierge</a>
+            {navCategories.length > 0 ? (
+              navCategories.map(cat => {
+                const subs = getSubCategories(cat.id)
+                // Sanitization logic for custom names
+                let displayName = cat.name;
+                if (cat.name === '1') displayName = 'Fragrances';
+                if (cat.name === 'dan' || String(cat.id) === '454') displayName = 'Scents';
+                
+                return (
+                  <div key={cat.id} className="nav-item-wrapper dropdown-trigger">
+                    <a 
+                      href="#" 
+                      className="nav-link-main"
+                      onClick={(e) => (e.preventDefault(), handleLinkClick(displayName))}
+                    >
+                      {displayName}
+                      {subs.length > 0 && <span className="dropdown-arrow-luxury"></span>}
+                    </a>
+                    {subs.length > 0 && (
+                      <div className="nav-submenu-luxury">
+                        <div className="submenu-inner">
+                          {subs.map(sub => (
+                            <a 
+                              key={sub.id} 
+                              href="#" 
+                              className="submenu-link"
+                              onClick={(e) => (e.preventDefault(), handleLinkClick(sub.name))}
+                            >
+                              {sub.name}
+                            </a>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )
+              })
+            ) : (
+              <a href="#" className="nav-link-main" onClick={(e) => (e.preventDefault(), handleLinkClick('Fragrances'))}>Fragrances</a>
+            )}
+            
+            {/* Static Brand Pages */}
+            <a href="#" className="nav-link-main" onClick={(e) => (e.preventDefault(), handleLinkClick('Maison'))}>Maison</a>
+            <a href="#" className="nav-link-main" onClick={(e) => (e.preventDefault(), handleLinkClick('Journal'))}>Journal</a>
+            <a href="#" className="nav-link-main" onClick={(e) => (e.preventDefault(), handleLinkClick('Concierge'))}>Concierge</a>
           </nav>
         </div>
 
         {/* CENTER: Logo */}
         <div className="header-center" onClick={() => onNav?.('Home')}>
           <img 
-            src={scentiaLogo} 
-            alt="SCENTIA" 
+            src={artiscentiaLogo} 
+            alt="ARTISCENTIA" 
             className="brand-mark" 
             width={300} 
             height={90} 
@@ -133,7 +206,7 @@ function Header({
           <input 
             id="site-search"
             type="text" placeholder="Search collection..." 
-            value={searchQuery} onChange={(e) => onSearchChange?.(e.target.value)}
+            value={localSearch} onChange={(e) => setLocalSearch(e.target.value)}
             autoFocus={isSearchOpen}
           />
           <div className="search-actions">

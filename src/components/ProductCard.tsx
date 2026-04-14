@@ -16,6 +16,7 @@ const ProductCard = memo(({ product, onAdd, onView, style, index = 0 }: ProductC
   const { isInWishlist, toggleWishlist } = useWishlist()
   const isAboveFold = index < 4
   const favorited = isInWishlist(product.id)
+  const hasDiscount = (product.discount ?? 0) > 0 && product.mrpPrice !== undefined
 
   return (
     <div 
@@ -76,7 +77,7 @@ const ProductCard = memo(({ product, onAdd, onView, style, index = 0 }: ProductC
         <h3 className="card-title-luxury">{product.name}</h3>
         <div className="card-price-row">
           <span className="card-price-luxury">{product.price}</span>
-          {product.discount > 0 && (
+          {hasDiscount && (
             <span className="card-mrp-luxury">€{product.mrpPrice.toFixed(2)}</span>
           )}
         </div>

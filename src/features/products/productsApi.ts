@@ -1,5 +1,13 @@
 import { api } from '../../services/api';
-import type { Product as BackendProduct } from '../../types/backend';
+import type {
+  PaginatedResponse,
+  Product as BackendProduct,
+  ProductDTO,
+  ProductFullCardDTO
+} from '../../types/backend';
+
+type ProductSource = BackendProduct | ProductDTO;
+type PaginationMeta = Omit<PaginatedResponse<unknown>, 'content'>;
 
 export type Product = {
   id: number
@@ -17,12 +25,16 @@ export type Product = {
   quantity?: number
   size?: string
   images?: string[]
-  fullCard?: any
+  fullCard?: ProductFullCardDTO
   fullCardImages?: string[]
   numRatings?: number
   categoryName?: string
   categoryId?: number
   sellerId?: number
+}
+
+export type PaginatedProductList = Product[] & {
+  _pagination?: PaginationMeta
 }
 
 export const LUXURY_CATEGORIES = [
@@ -64,12 +76,29 @@ const getLuxuryCategory = (value: string) => {
   return 'Signature'
 }
 
-export const mapBackendToProduct = (p: BackendProduct): Product => {
+const attachPagination = (items: Product[], backendData: unknown): PaginatedProductList => {
+  const result = items as PaginatedProductList;
+
+  if (backendData && typeof backendData === 'object' && !Array.isArray(backendData)) {
+    const paginated = backendData as Partial<PaginatedResponse<unknown>>;
+    result._pagination = {
+      totalPages: paginated.totalPages ?? 1,
+      totalElements: paginated.totalElements ?? items.length,
+      number: paginated.number ?? 0,
+      size: paginated.size ?? items.length
+    };
+  }
+
+  return result;
+};
+
+export const mapBackendToProduct = (p: ProductSource): Product => {
   const sellingPrice = p.sellingPrice ?? p.mrpPrice ?? 0;
   const mrpPrice = p.mrpPrice ?? sellingPrice;
   const discount = p.discount ?? (mrpPrice ? Math.max(0, Math.round(((mrpPrice - sellingPrice) / mrpPrice) * 100)) : 0);
-  const categoryName = p.category?.name ?? p.categoryName ?? 'Signature';
-  const luxuryCategory = getLuxuryCategory([p.title, p.description, categoryName].filter(Boolean).join(' '));
+  const title = p.title ?? 'Untitled Scent';
+  const categoryName = ('category' in p ? p.category?.name : undefined) ?? p.categoryName ?? 'Signature';
+  const luxuryCategory = getLuxuryCategory([title, p.description, categoryName].filter(Boolean).join(' '));
   const ratingValue = 4.8; 
 
   // Use local images from /assets/perfumes
@@ -83,7 +112,7 @@ export const mapBackendToProduct = (p: BackendProduct): Product => {
 
   return {
     id: p.id,
-    name: p.title,
+    name: title,
     price: `€${sellingPrice.toFixed(2)}`,
     priceValue: sellingPrice,
     badge: discount > 0 ? `${discount}% OFF` : undefined,
@@ -101,15 +130,15 @@ export const mapBackendToProduct = (p: BackendProduct): Product => {
     images: backendImages.length > 0 ? backendImages : [localImage],
     numRatings: p.numRatings ?? 0,
     categoryName,
-    categoryId: p.category?.id ?? p.categoryId ?? undefined,
-    sellerId: p.seller?.id ?? undefined
+    categoryId: ('category' in p ? p.category?.id : undefined) ?? p.categoryId ?? undefined,
+    sellerId: 'seller' in p ? p.seller?.id ?? undefined : undefined
   };
 };
 
 // This will now be populated from the backend
 export let products: Product[] = [];
 
-export const fetchProducts = async (page: number = 0, size: number = 10) => {
+export const fetchProducts = async (page: number = 0, size: number = 10): Promise<PaginatedProductList> => {
   try {
     const response = await api.get('/api/products', {
       params: { page, size }
@@ -120,20 +149,11 @@ export const fetchProducts = async (page: number = 0, size: number = 10) => {
     const mappedProducts = backendProducts.map(mapBackendToProduct);
     
     if (page === 0) products = mappedProducts;
-    
-    if (backendData && typeof backendData === 'object' && !Array.isArray(backendData)) {
-      (mappedProducts as any)._pagination = {
-        totalPages: backendData.totalPages,
-        totalElements: backendData.totalElements,
-        number: backendData.number,
-        size: backendData.size
-      };
-    }
 
-    return mappedProducts;
+    return attachPagination(mappedProducts, backendData);
   } catch (error) {
     console.error("Failed to fetch products", error);
-    return [];
+    return [] as PaginatedProductList;
   }
 };
 
@@ -144,7 +164,8 @@ export const searchProducts = async (params: {
   maxPrice?: number;
   page?: number;
   sizeParam?: number;
-}) => {
+  sort?: string[];
+}): Promise<PaginatedProductList> => {
   try {
     const response = await api.get('/api/products/search', {
       params: {
@@ -153,27 +174,18 @@ export const searchProducts = async (params: {
         minPrice: params.minPrice,
         maxPrice: params.maxPrice,
         page: params.page,
-        sizeParam: params.sizeParam
+        sizeParam: params.sizeParam,
+        sort: params.sort
       }
     });
     
     const backendData = response.data;
     const backendProducts: BackendProduct[] = Array.isArray(backendData) ? backendData : (backendData.content || []);
     const mappedProducts = backendProducts.map(mapBackendToProduct);
-
-    if (backendData && typeof backendData === 'object' && !Array.isArray(backendData)) {
-      (mappedProducts as any)._pagination = {
-        totalPages: backendData.totalPages,
-        totalElements: backendData.totalElements,
-        number: backendData.number,
-        size: backendData.size
-      };
-    }
-
-    return mappedProducts;
+    return attachPagination(mappedProducts, backendData);
   } catch (error) {
     console.error("Failed to search products", error);
-    return [];
+    return [] as PaginatedProductList;
   }
 };
 

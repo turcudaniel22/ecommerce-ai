@@ -8,7 +8,6 @@ type ProductPageProps = {
   mrpPrice: number
   hasDiscount: boolean
   stockLabel: string
-  onAction: (message: string) => void
   onAddToCart: (product: Product) => void
   onBackToShop: () => void
   onGoToCart: () => void
@@ -20,20 +19,15 @@ function ProductPage({
   mrpPrice,
   hasDiscount,
   stockLabel,
-  onAction,
   onAddToCart,
   onBackToShop,
   onGoToCart
 }: ProductPageProps) {
-  const [activeSection, setActiveSection] = useState<string | null>('description');
-  const [selectedSize, setSelectedSize] = useState<string>('50ml');
+  const [selectedSize, setSelectedSize] = useState<string>(product.size || '50ml');
   
   useEffect(() => {
     window.scrollTo(0, 0);
-    if (product.size) {
-      setSelectedSize(product.size);
-    }
-  }, [product]);
+  }, [product.id]);
 
   const fc = product.fullCard;
   const fcImages = product.fullCardImages || [];
@@ -43,10 +37,6 @@ function ProductPage({
   const galleryImages = allImages.length > 1 
     ? [...new Set([...allImages.slice(1), ...fcImages])] 
     : fcImages;
-
-  const toggleSection = (section: string) => {
-    setActiveSection(activeSection === section ? null : section);
-  };
 
   const handleAddToCartClick = () => {
     onAddToCart({ ...product, size: selectedSize });

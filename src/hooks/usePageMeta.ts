@@ -9,7 +9,7 @@ type PageMeta = {
 
 export function usePageMeta(currentPage: PageRoute, filterCategory: string, selectedProduct: Product | null): PageMeta {
   return useMemo(() => {
-    const baseTitle = 'Scentia'
+    const baseTitle = 'Artiscentia'
     const baseDescription = 'Luxury perfume house with curated extrait compositions, signature florals, woods, and amber.'
 
     if (currentPage === 'shop') {
@@ -43,7 +43,7 @@ export function usePageMeta(currentPage: PageRoute, filterCategory: string, sele
     if (currentPage === 'maison') {
       return {
         title: `Maison | ${baseTitle}`,
-        description: 'Discover the house story, sourcing standards, and atelier positioning behind Scentia.'
+        description: 'Discover the house story, sourcing standards, and atelier positioning behind Artiscentia.'
       }
     }
 
@@ -99,7 +99,7 @@ export function usePageMeta(currentPage: PageRoute, filterCategory: string, sele
     if (currentPage === 'journal') {
       return {
         title: `Journal | ${baseTitle}`,
-        description: 'Stories and rituals from the Scentia artisanal perfume atelier.'
+        description: 'Stories and rituals from the Artiscentia artisanal perfume atelier.'
       }
     }
 

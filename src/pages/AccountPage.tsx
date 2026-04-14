@@ -37,145 +37,156 @@ function AccountPage({
   const showOtpUri = !!mfa.setup.qrCode && mfa.setup.qrCode.startsWith('otpauth://')
 
   return (
-    <section className="auth-view account-view">
-      <div className="section-head" style={{ marginBottom: '40px' }}>
-        <div>
-          <p className="eyebrow">Account</p>
-          <h2>{accountConfig.title || 'Account security'}</h2>
+    <article className="account-editorial-view">
+      {/* Editorial Header */}
+      <header className="account-header-premium">
+        <div className="account-header-content">
+          <p className="eyebrow">The Sanctuary</p>
+          <h1 className="serif">{accountConfig.title || 'Account Atelier'}</h1>
           <p className="lede">
-            {accountConfig.helpText || 'Protect your account with multi-factor authentication.'}
+            {accountConfig.helpText || 'Manage your exclusive profile and secure your digital presence within our maison.'}
           </p>
+          <button className="underline-btn" onClick={onLogout} style={{ marginTop: '20px' }}>
+            Sign out of atelier
+          </button>
         </div>
-        <button className="ghost" onClick={onLogout}>
-          Sign out
-        </button>
-      </div>
-      {accountConfig.emptyStateText && (
-        <div className="panel account-empty">{accountConfig.emptyStateText}</div>
-      )}
+      </header>
 
-      <div className="account-card">
-        <div>
-          <h3>MFA setup</h3>
-          <p className="lede">Scan the QR code with your authenticator app and verify the code to enable MFA.</p>
-          <span className="meta-chip">Using your signed-in account</span>
-        </div>
-
-        <form className="auth-form" onSubmit={mfa.handleGenerate}>
-          <div className="cart-actions">
-            <button className="solid" type="submit" disabled={isBusy || mfa.status === 'enabled'}>
-              {mfa.status === 'loading' ? 'Generating...' : 'Generate QR code'}
-            </button>
-            {mfa.status !== 'idle' && (
-              <button className="ghost" type="button" onClick={mfa.resetSetup} disabled={isBusy}>
-                Start over
-              </button>
-            )}
+      <div className="account-content-grid">
+        {/* Security / MFA Section */}
+        <section className="account-section-luxury">
+          <div className="section-title-wrap">
+            <h2 className="serif">Security & Authentication</h2>
+            <div className="luxury-divider-mini" />
           </div>
-        </form>
+          
+          <div className="luxury-card-premium">
+            <div className="card-header-minimal">
+              <h3>Multi-Factor Authentication</h3>
+              <p className="mini">Recommended for all patrons to ensure the highest level of privacy.</p>
+            </div>
 
-        {mfa.setup.message && <div className="mfa-status success">{mfa.setup.message}</div>}
-        {mfa.setup.error && <div className="mfa-status error">{mfa.setup.error}</div>}
+            <div className="mfa-actions-wrap">
+              {mfa.status === 'idle' ? (
+                <button className="solid" onClick={(e) => mfa.handleGenerate(e as any)} disabled={isBusy}>
+                  Initialize MFA Setup
+                </button>
+              ) : (
+                <div className="mfa-active-flow">
+                  {canShowSetup && (
+                    <div className="mfa-setup-visuals">
+                      <div className="qr-container-luxury">
+                        {showQrImage && <img className="mfa-qr" src={mfa.setup.qrCode ?? ''} alt="MFA QR code" />}
+                        {(showOtpUri || (!showQrImage && mfa.setup.qrCode)) && (
+                          <QRCodeCanvas value={mfa.setup.qrCode || ''} size={180} bgColor="#fff" fgColor="#000" />
+                        )}
+                      </div>
+                      
+                      {mfa.setup.secret && (
+                        <div className="manual-key-luxury">
+                          <span>Manual Key:</span>
+                          <code>{mfa.setup.secret}</code>
+                        </div>
+                      )}
+                    </div>
+                  )}
 
-        {canShowSetup && (
-          <div className="mfa-setup-panel">
-            {showQrImage && <img className="mfa-qr" src={mfa.setup.qrCode ?? ''} alt="MFA QR code" />}
-            {showOtpUri && (
-              <div className="panel">
-                <QRCodeCanvas value={mfa.setup.qrCode || ''} size={220} />
-              </div>
-            )}
-            {!showQrImage && !showOtpUri && mfa.setup.qrCode && (
-              <div className="panel">
-                <QRCodeCanvas value={mfa.setup.qrCode} size={220} />
-              </div>
-            )}
+                  {mfa.status !== 'enabled' && (
+                    <form className="mfa-verify-form-luxury" onSubmit={mfa.handleVerify}>
+                      <div className="form-row">
+                        <label>Enter Authenticator Code</label>
+                        <input
+                          required
+                          type="text"
+                          placeholder="000 000"
+                          value={mfa.code}
+                          onChange={(e) => mfa.setCode(e.target.value)}
+                          disabled={isBusy}
+                        />
+                      </div>
+                      <button className="solid" type="submit" disabled={isBusy || !mfa.code}>
+                        {mfa.status === 'verifying' ? 'Verifying...' : 'Enable Security'}
+                      </button>
+                    </form>
+                  )}
 
-            {mfa.setup.secret && (
-              <div className="mfa-secret">
-                <span className="mini">Manual setup key</span>
-                <code>{mfa.setup.secret}</code>
-              </div>
-            )}
+                  {mfa.status === 'enabled' && (
+                    <div className="mfa-success-status">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <polyline points="20 6 9 17 4 12"></polyline>
+                      </svg>
+                      <span>MFA is currently active on your account.</span>
+                    </div>
+                  )}
 
-            {mfa.status !== 'enabled' && (
-              <form className="auth-form" onSubmit={mfa.handleVerify}>
-                <div className="form-row">
-                  <label>Authentication code</label>
-                  <input
-                    required
-                    type="text"
-                    placeholder="000000"
-                    value={mfa.code}
-                    onChange={(e) => mfa.setCode(e.target.value)}
-                    disabled={isBusy}
-                  />
-                </div>
-                <div className="cart-actions">
-                  <button className="solid" type="submit" disabled={isBusy || !mfa.code} style={{ width: '100%' }}>
-                    {mfa.status === 'verifying' ? 'Verifying...' : 'Enable MFA'}
+                  <button className="underline-btn" type="button" onClick={mfa.resetSetup} disabled={isBusy} style={{ marginTop: '20px', fontSize: '9px' }}>
+                    Reset Setup
                   </button>
                 </div>
-              </form>
-            )}
+              )}
+            </div>
+            
+            {mfa.setup.message && <div className="mfa-status success">{mfa.setup.message}</div>}
+            {mfa.setup.error && <div className="mfa-status error">{mfa.setup.error}</div>}
           </div>
+        </section>
+
+        {/* Order History Section */}
+        {userRole === 'ROLE_CUSTOMER' && (
+          <section className="account-section-luxury">
+            <div className="section-title-wrap">
+              <h2 className="serif">Acquisition History</h2>
+              <div className="luxury-divider-mini" />
+            </div>
+
+            <div className="luxury-card-premium">
+              {orders.length === 0 ? (
+                <div className="empty-history-luxury">
+                  <p className="serif">Your collection awaits its first addition.</p>
+                  <a href="/collection" className="underline-btn">Explore Fragrances</a>
+                </div>
+              ) : (
+                <div className="order-history-table-luxury">
+                  <div className="table-header-luxury">
+                    <span>Order</span>
+                    <span>Date</span>
+                    <span>Status</span>
+                    <span className="align-right">Investment</span>
+                  </div>
+                  <div className="table-body-luxury">
+                    {orders.map((order) => (
+                      <div className="order-row-luxury" key={order.id}>
+                        <span className="order-id">#{order.orderId}</span>
+                        <span className="order-date">{order.orderDate?.split('T')[0]}</span>
+                        <span className="order-status">
+                          <StatusBadge status={order.orderStatus || 'PENDING'} />
+                        </span>
+                        <span className="order-total align-right">€{order.totalSellingPrice?.toFixed(2)}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </section>
         )}
       </div>
 
-      {userRole === 'ROLE_CUSTOMER' && (
-        <div className="account-orders">
-          <div className="section-head">
-            <div>
-              <p className="eyebrow">History</p>
-              <h3>Order history</h3>
-            </div>
-          </div>
-          {orders.length === 0 ? (
-            <div className="panel account-empty">No orders found yet.</div>
-          ) : (
-            <div className="admin-table">
-              <div className="admin-row admin-row-head">
-                <span>Order ID</span>
-                <span>Date</span>
-                <span>Status</span>
-                <span>Total</span>
-              </div>
-              {orders.map((order) => (
-                <div className="admin-row" key={order.id}>
-                  <span data-label="Order">{order.orderId}</span>
-                  <span data-label="Date">{order.orderDate?.split('T')[0] || 'N/A'}</span>
-                  <span data-label="Status">
-                    <div style={{ transform: 'scale(0.85)', transformOrigin: 'left' }}>
-                      <StatusBadge status={order.orderStatus || 'PENDING'} />
-                    </div>
-                  </span>
-                  <span data-label="Total">${order.totalSellingPrice?.toFixed(2)}</span>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
+      {/* Support / FAQ Section */}
       {accountConfig.faq && accountConfig.faq.length > 0 && (
-        <div className="account-faq">
-          <div className="section-head">
-            <div>
-              <p className="eyebrow">Support</p>
-              <h3>Frequent questions</h3>
-            </div>
-          </div>
-          <div className="account-faq-grid">
+        <section className="account-faq-editorial">
+          <h3 className="eyebrow centered">Concierge Assistance</h3>
+          <div className="faq-grid-luxury">
             {accountConfig.faq.map((item, index) => (
-              <div className="account-faq-item panel" key={`faq-${index}`}>
-                <h4>{item.q || 'Question'}</h4>
-                <p className="mini">{item.a || 'Answer'}</p>
+              <div className="faq-item-luxury" key={`faq-${index}`}>
+                <h4 className="serif">{item.q}</h4>
+                <p className="mini">{item.a}</p>
               </div>
             ))}
           </div>
-        </div>
+        </section>
       )}
-    </section>
+    </article>
   )
 }
 

@@ -14,6 +14,14 @@ export type OrderStatus = 'PENDING' | 'PLACED' | 'CONFIRMED' | 'SHIPPED' | 'DELI
 
 export type DiscountType = 'PERCENTAGE' | 'FIXED_AMOUNT';
 
+export type PaginatedResponse<T> = {
+  content: T[];
+  totalPages: number;
+  totalElements: number;
+  number: number;
+  size: number;
+};
+
 export type Category = {
   id: number;
   name: string;
@@ -30,6 +38,35 @@ export type HomeCategory = {
   image?: string;
   categoryId?: string;
   section?: HomeCategorySection;
+};
+
+export type MaisonSectionType = 'HERO' | 'MANIFESTO' | 'CRAFT' | 'STANDARD';
+
+export type MaisonSection = {
+  id: number;
+  sectionType: MaisonSectionType;
+  title?: string;
+  description?: string;
+  image?: string;
+  videoUrl?: string;
+  buttonText?: string;
+  displayOrder?: number;
+};
+
+export type HomeSectionType = 'HERO' | 'GALLERY' | 'TESTIMONIAL' | 'LIFESTYLE' | 'BRANDING' | 'PROFILE';
+
+export type HomeSection = {
+  id: number;
+  sectionType: HomeSectionType;
+  title?: string;
+  subtitle?: string;
+  description?: string;
+  mainImage?: string;
+  videoUrl?: string;
+  productThumbnail?: string;
+  buttonText?: string;
+  buttonLink?: string;
+  displayOrder?: number;
 };
 
 export type DealDTO = {
@@ -84,6 +121,8 @@ export type ProductFullCardDTO = {
   collectionMessage?: string;
 };
 
+export type ProductFullCard = ProductFullCardDTO;
+
 export type Product = {
   id: number;
   title: string;
@@ -99,6 +138,7 @@ export type Product = {
   numRatings?: number;
   category?: Category | null;
   categoryName?: string;
+  categoryId?: number;
   seller?: Seller | null;
   createdAt?: string;
 };
@@ -109,12 +149,17 @@ export type ProductDTO = {
   description?: string;
   mrpPrice?: number;
   sellingPrice?: number;
+  discount?: number;
   quantity?: number;
   size?: string;
   images?: string[];
   fullCardImages?: string[];
   fullCard?: ProductFullCardDTO;
+  numRatings?: number;
   categoryName?: string;
+  categoryId?: number;
+  category2?: string;
+  category3?: string;
 };
 
 export type CartItemDTO = {
@@ -197,4 +242,16 @@ export type WishListDTO = {
 export type PaymentResponse = {
   message?: string;
   payment_link_url?: string;
+};
+
+export type AccountPageFaqItem = {
+  q?: string;
+  a?: string;
+};
+
+export type AccountPageConfig = {
+  title?: string;
+  helpText?: string;
+  emptyStateText?: string;
+  faq?: AccountPageFaqItem[];
 };

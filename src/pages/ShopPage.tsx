@@ -2,6 +2,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { useState } from 'react'
 import type { Product } from '../features/products/productsApi'
 import ProductGrid from '../components/ProductGrid'
+import FilterSidebar, { type FilterState } from '../components/FilterSidebar'
 
 type ShopPageProps = {
   categories: string[]
@@ -16,6 +17,10 @@ type ShopPageProps = {
   onMaxPriceChange: (value: number) => void
   ratingMin: number
   onRatingChange: (value: number) => void
+  gender: string
+  onGenderChange: (value: string) => void
+  sortBy: string
+  onSortByChange: (value: string) => void
   products: Product[]
   onAddToCart: (product: Product) => void
   onViewProduct: (product: Product) => void
@@ -30,11 +35,35 @@ function ShopPage({
   maxPriceLimit,
   onMinPriceChange,
   onMaxPriceChange,
+  gender,
+  onGenderChange,
+  sortBy,
+  onSortByChange,
   products,
   onAddToCart,
   onViewProduct
 }: ShopPageProps) {
   const [isFilterOpen, setIsFilterOpen] = useState(false)
+
+  const handleApplyFilters = (newFilters: FilterState) => {
+    // Scent/Category
+    if (newFilters.scent.length > 0) {
+      onFilterCategoryChange(newFilters.scent[0]);
+    } else {
+      onFilterCategoryChange('All');
+    }
+
+    // Price
+    onMaxPriceChange(newFilters.price);
+    
+    // Gender
+    onGenderChange(newFilters.gender);
+
+    // Sort By
+    onSortByChange(newFilters.sortBy);
+
+    setIsFilterOpen(false);
+  }
 
   return (
     <article className="shop-view-editorial">
@@ -95,28 +124,16 @@ function ShopPage({
                 </button>
               </div>
 
-              <div className="drawer-scroll-content">
-                <div className="filter-section">
-                  <h3 className="filter-title">Categories</h3>
-                  <div className="category-vertical-list">
-                    {categories.map((cat) => (
-                      <button
-                        key={cat}
-                        className={`filter-link-block ${cat === filterCategory ? 'is-active' : ''}`}
-                        onClick={() => onFilterCategoryChange(cat)}
-                      >
-                        {cat}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="filter-cta-area">
-                  <button className="solid w-full" onClick={() => setIsFilterOpen(false)}>
-                    Show {products.length} Results
-                  </button>
-                </div>
-              </div>
+              <FilterSidebar 
+                initialFilters={{
+                  scent: filterCategory !== 'All' ? [filterCategory] : [],
+                  price: maxPriceValue,
+                  gender: gender,
+                  sortBy: sortBy
+                }}
+                onApplyFilters={handleApplyFilters}
+                resultCount={products.length}
+              />
             </motion.aside>
           </>
         )}

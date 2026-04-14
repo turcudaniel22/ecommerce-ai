@@ -11,27 +11,35 @@ function AuthPage({ hideSignup = false }: AuthPageProps) {
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (auth.mfaRequired) {
+      auth.handleVerifyMfa(event)
+      return
+    }
     if (auth.authStep === 'email') {
       if (auth.authMode === 'login') {
         if (auth.loginMethod === 'password' && auth.authPassword) {
-          auth.handleLogin(event);
+          auth.handleLogin(event)
         } else {
-          auth.handleSendLoginOtp(event);
+          auth.handleSendLoginOtp(event)
         }
       } else {
-        auth.handleSendOtp(event);
+        auth.handleSendOtp(event)
       }
     } else {
-      auth.authMode === 'login' ? auth.handleLogin(event) : auth.handleSignup(event);
+      if (auth.authMode === 'login') {
+        auth.handleLogin(event)
+      } else {
+        auth.handleSignup(event)
+      }
     }
   }
 
   return (
     <section className="auth-view">
       <p className="eyebrow">Account</p>
-      <h2>{auth.authMode === 'login' ? 'Sign in' : 'Create account'}</h2>
+      <h2>{auth.mfaRequired ? 'Multi-Factor Authentication' : auth.authMode === 'login' ? 'Sign in' : 'Create account'}</h2>
       
-      {!hideSignup && (
+      {!hideSignup && !auth.mfaRequired && (
         <div className="auth-tabs">
           <button 
             className={`auth-tab-btn ${auth.authMode === 'login' ? 'active' : ''}`} 
@@ -49,15 +57,33 @@ function AuthPage({ hideSignup = false }: AuthPageProps) {
       )}
 
       <form className="auth-form" onSubmit={handleSubmit}>
-        <div className="form-row">
-          <ValidatedEmailInput
-            label="Email Address"
-            required
-            value={auth.authEmail}
-            onChange={auth.setAuthEmail}
-            disabled={auth.authStep === 'otp'}
-          />
-        </div>
+        {auth.mfaRequired ? (
+          <div className="form-row">
+            <p style={{ fontSize: '12px', marginBottom: '1.5rem', textAlign: 'center', color: '#666' }}>
+              Please enter the 6-digit code from your authenticator app to complete sign-in.
+            </p>
+            <label htmlFor="auth-mfa">Authenticator Code</label>
+            <input
+              id="auth-mfa"
+              required
+              type="text"
+              placeholder="000000"
+              value={auth.mfaCode}
+              onChange={(e) => auth.setMfaCode(e.target.value)}
+              autoFocus
+            />
+          </div>
+        ) : (
+          <div className="form-row">
+            <ValidatedEmailInput
+              label="Email Address"
+              required
+              value={auth.authEmail}
+              onChange={auth.setAuthEmail}
+              disabled={auth.authStep === 'otp'}
+            />
+          </div>
+        )}
 
         {auth.authMode === 'login' && auth.authStep === 'email' && (
            <div className="form-row">
@@ -127,10 +153,14 @@ function AuthPage({ hideSignup = false }: AuthPageProps) {
         )}
 
         <button className="solid" type="submit" style={{ width: '100%', marginTop: '1rem' }}>
-          {auth.authStep === 'email' ? 'Send Access Code' : auth.authMode === 'login' ? 'Enter Atelier' : 'Create Profile'}
+          {auth.mfaRequired ? 'Verify & Sign In' : auth.authStep === 'email' ? 'Send Access Code' : auth.authMode === 'login' ? 'Enter Atelier' : 'Create Profile'}
         </button>
         
-        {auth.authStep === 'otp' && (
+        {auth.mfaRequired ? (
+          <button className="underline-btn" type="button" onClick={auth.handleCancelMfa} style={{ margin: '0 auto', fontSize: '10px' }}>
+            Cancel
+          </button>
+        ) : auth.authStep === 'otp' && (
           <button className="underline-btn" type="button" onClick={() => auth.setAuthStep('email')} style={{ margin: '0 auto', fontSize: '10px' }}>
             Back to email
           </button>

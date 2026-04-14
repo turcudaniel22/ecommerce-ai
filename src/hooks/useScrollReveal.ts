@@ -55,20 +55,11 @@ export function useScrollReveal<T extends HTMLElement>() {
       observer.disconnect()
     }
 
-    if ('addEventListener' in reduceMotionQuery) {
-      reduceMotionQuery.addEventListener('change', handleMotionChange)
-    } else {
-      reduceMotionQuery.addListener(handleMotionChange)
-    }
+    reduceMotionQuery.addEventListener('change', handleMotionChange)
 
     return () => {
       observer.disconnect()
-
-      if ('removeEventListener' in reduceMotionQuery) {
-        reduceMotionQuery.removeEventListener('change', handleMotionChange)
-      } else {
-        reduceMotionQuery.removeListener(handleMotionChange)
-      }
+      reduceMotionQuery.removeEventListener('change', handleMotionChange)
     }
   }, [])
 

@@ -1,5 +1,8 @@
 import React, { useState } from 'react'
+import type { Product } from '../../features/products/productsApi'
 import type { CartResponse } from '../../types/backend'
+
+type ProductNavigationTarget = Pick<Product, 'id'>
 
 interface CartDrawerProps {
   isOpen: boolean
@@ -8,7 +11,7 @@ interface CartDrawerProps {
   onQtyChange: (itemId: number, newQty: number) => void
   onRemove: (itemId: number) => void
   onCheckout: () => void
-  onViewProduct: (product: any) => void
+  onViewProduct: (product: ProductNavigationTarget) => void
   couponCode: string
   onCouponCodeChange: (code: string) => void
   onApplyCoupon: () => void

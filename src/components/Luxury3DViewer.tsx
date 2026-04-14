@@ -1,4 +1,3 @@
-import { useRef } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { Environment, Float, MeshDistortMaterial, ContactShadows } from '@react-three/drei'
 

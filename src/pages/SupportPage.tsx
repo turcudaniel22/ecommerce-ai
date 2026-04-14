@@ -7,11 +7,10 @@ type SupportPageProps = {
 }
 
 function SupportPage({ onAction }: SupportPageProps) {
-  const chatRef = useRef<HTMLDivElement | null>(null)
   const inputRef = useRef<HTMLInputElement | null>(null)
   const [chatMessage, setChatMessage] = useState('')
   const [chatLog, setChatLog] = useState([
-    { id: 1, from: 'support', text: 'Welcome to Scentia concierge. How may we assist you?' }
+    { id: 1, from: 'support', text: 'Welcome to Artiscentia concierge. How may we assist you?' }
   ])
   const [isChatOpen, setIsChatOpen] = useState(false)
   const [ticketStatus, setTicketStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle')
@@ -67,9 +66,9 @@ function SupportPage({ onAction }: SupportPageProps) {
         </div>
         <div className="contact-method">
           <p className="eyebrow">Email Inquiries</p>
-          <h2>concierge@scentia.com</h2>
+          <h2>concierge@artiscentia.com</h2>
           <p className="mini">Responses within 24 hours</p>
-          <button className="underline-btn" onClick={() => window.location.href='mailto:concierge@scentia.com'}>Send Email</button>
+          <button className="underline-btn" onClick={() => window.location.href='mailto:concierge@artiscentia.com'}>Send Email</button>
         </div>
         <div className="contact-method">
           <p className="eyebrow">Phone Support</p>

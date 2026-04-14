@@ -1,4 +1,4 @@
-import { useEffect, useMemo, Suspense, useState, lazy } from 'react'
+import { useEffect, Suspense, useState, lazy } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import './styles/App.css'
 import Header from './components/Header'
@@ -7,7 +7,10 @@ import AppRoutes from './routes'
 const CartDrawer = lazy(() => import('./components/layout/CartDrawer'))
 import { useAuth } from './context/AuthContext'
 import { useCart } from './context/CartContext'
+import type { Product } from './features/products/productsApi'
+import { useCheckoutFlow } from './hooks/useCheckoutFlow'
 import { useAppDispatch, useAppSelector } from './store/hooks'
+import { getErrorMessage } from './utils/getErrorMessage'
 import { 
   setToast, 
   clearToast, 
@@ -16,9 +19,13 @@ import {
   setAiOnly, 
   setPriceRange, 
   setRatingMin,
+  setGender,
+  setSortBy,
   setSelectedProductId,
   bumpProductsRefreshToken
 } from './store/uiSlice'
+
+type ProductNavigationTarget = Pick<Product, 'id'>
 
 export function App() {
   const navigate = useNavigate()
@@ -29,6 +36,7 @@ export function App() {
   
   const { isAuthenticated, logout, userRole } = useAuth()
   const { cart, addToCart, updateCartItem, removeFromCart } = useCart()
+  const checkout = useCheckoutFlow()
 
   useEffect(() => {
     if (!ui.toast) return
@@ -47,10 +55,28 @@ export function App() {
       'Maison': '/maison',
       'Journal': '/journal',
       'Support': '/support',
-      'Concierge': '/support'
+      'Concierge': '/support',
+      'Guide': '/guide',
+      'Application': '/guide/application',
+      'Layering': '/guide/layering',
+      'Care': '/guide/care',
+      'Shipping': '/policies/shipping',
+      'Returns': '/policies/returns',
+      'Privacy': '/policies/privacy',
+      'Terms': '/policies/terms'
     }
-    const path = routeMap[item] || '/'
-    navigate(path)
+    
+    const path = routeMap[item]
+    if (path) {
+      if (item === 'Fragrances' || item === 'Shop') {
+        dispatch(setFilterCategory('All'))
+      }
+      navigate(path)
+    } else {
+      // Assume it's a dynamic category
+      dispatch(setFilterCategory(item))
+      navigate('/collection')
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
@@ -58,24 +84,24 @@ export function App() {
     dispatch(setToast({ message }))
   }
 
-  const handleViewProduct = (product: any) => {
+  const handleViewProduct = (product: ProductNavigationTarget) => {
     dispatch(setSelectedProductId(product.id))
     navigate(`/product/${product.id}`)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  const handleAddToCart = async (product: any, quantity: number = 1) => {
+  const handleAddToCart = async (product: Product, quantity: number = 1) => {
     if (!isAuthenticated) {
       navigate('/account')
       dispatch(setToast({ message: 'Please sign in to add items to cart', type: 'error' }))
       return
     }
     try {
-      await addToCart(product.id, product.size || "Standard", quantity)
-      dispatch(setToast({ message: `Added ${product.name || product.title} to cart` }))
+      await addToCart(product.id, product.size || 'Standard', quantity)
+      dispatch(setToast({ message: `Added ${product.name} to cart` }))
       setIsCartOpen(true)
-    } catch (error: any) {
-      dispatch(setToast({ message: error.message || 'Failed to add to cart', type: 'error' }))
+    } catch (error: unknown) {
+      dispatch(setToast({ message: getErrorMessage(error, 'Failed to add to cart'), type: 'error' }))
     }
   }
 
@@ -100,7 +126,7 @@ export function App() {
       <main className="content">
         <Suspense fallback={
           <div style={{ height: '50vh', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'Cinzel, serif', fontSize: '1.2rem', letterSpacing: '2px' }}>
-            SCENTIA ATELIER...
+            ARTISCENTIA ATELIER...
           </div>
         }>
           <AppRoutes
@@ -124,12 +150,16 @@ export function App() {
             onMinPriceChange={(v) => dispatch(setPriceRange([v, ui.priceRange?.[1] || 1000]))}
             onMaxPriceChange={(v) => dispatch(setPriceRange([ui.priceRange?.[0] || 0, v]))}
             onRatingChange={(v) => dispatch(setRatingMin(v))}
+            onGenderChange={(v) => dispatch(setGender(v))}
+            onSortByChange={(v) => dispatch(setSortBy(v))}
             onResetFilters={() => {
               dispatch(setFilterCategory('All'))
               dispatch(setQuery(''))
               dispatch(setAiOnly(false))
               dispatch(setPriceRange(null))
               dispatch(setRatingMin(0))
+              dispatch(setGender('unisex'))
+              dispatch(setSortBy('popularity'))
             }}
             onProductsChanged={() => dispatch(bumpProductsRefreshToken())}
             onToast={(message) => dispatch(setToast({ message }))}
@@ -154,12 +184,11 @@ export function App() {
             setIsCartOpen(false)
             handleViewProduct(p)
           }}
-          // Coupon state now handled by CheckoutPage
-          couponCode=""
-          onCouponCodeChange={() => {}}
-          onApplyCoupon={() => {}}
-          isApplyingCoupon={false}
-          appliedDiscount={null}
+          couponCode={checkout.couponCode}
+          onCouponCodeChange={checkout.setCouponCode}
+          onApplyCoupon={() => checkout.handleApplyCoupon(cart?.totalSellingPrice || 0)}
+          isApplyingCoupon={checkout.isApplyingCoupon}
+          appliedDiscount={checkout.appliedDiscount}
         />
       </Suspense>
 
