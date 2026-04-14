@@ -1,5 +1,5 @@
 /* eslint-disable react-refresh/only-export-components */
-import { createContext, useState, useContext, useEffect, useCallback } from 'react';
+import { createContext, useState, useContext, useEffect, useCallback, useMemo } from 'react';
 import type { ReactNode } from 'react';
 import { api } from '../services/api';
 
@@ -47,8 +47,17 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         delete api.defaults.headers.common['Authorization'];
     }, []);
 
+    const value = useMemo(() => ({
+        isAuthenticated: !!token,
+        token,
+        userRole,
+        login,
+        logout,
+        loading
+    }), [token, userRole, login, logout, loading]);
+
     return (
-        <AuthContext.Provider value={{ isAuthenticated: !!token, token, userRole, login, logout, loading }}>
+        <AuthContext.Provider value={value}>
             {children}
         </AuthContext.Provider>
     );

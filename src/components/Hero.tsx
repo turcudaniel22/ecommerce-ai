@@ -46,7 +46,7 @@ function Hero({ featured, onShowroom, onDemo, onView360 }: HeroProps) {
               <span />
               <span />
             </div>
-            <img src={featured.image} alt={featured.name} />
+            <img src={featured.image} alt={featured.name} fetchPriority="high" />
             <div className="floating-info">
               <div>
                 <p className="eyebrow">Featured</p>

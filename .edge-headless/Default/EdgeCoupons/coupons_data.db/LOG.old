@@ -1,0 +1,4 @@
+2026/04/03-03:03:09.540 661c Creating DB C:\Users\daniel\Desktop\frontend\.edge-headless\Default\EdgeCoupons/coupons_data.db since it was missing.
+2026/04/03-03:03:09.562 661c Reusing MANIFEST C:\Users\daniel\Desktop\frontend\.edge-headless\Default\EdgeCoupons/coupons_data.db/MANIFEST-000001
+2026/04/03-03:03:09.583 768c Level-0 table #5: started
+2026/04/03-03:03:09.601 768c Level-0 table #5: 681977 bytes OK

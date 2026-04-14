@@ -4,10 +4,22 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>vite-project</title>
+    <meta name="description" content="Artiscentia Atelier: A curated collection of rare essences and luxury grooming extraits. Experience the art of artisanal extraction and high-concentration elixirs." />
+    <title>Artiscentia Atelier | Luxury Grooming</title>
+    
+    <!-- Optimize Critical Path: Preconnect to Font Domains -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Inter:wght@200;300;400;500;600&display=swap" rel="stylesheet">
+    
+    <!-- Preload LCP Asset -->
+    <link rel="preload" as="image" href="/assets/perfumes/perfume-26.webp" fetchpriority="high">
+
+    <!-- Preload Critical Entry Point -->
+    <link rel="modulepreload" href="/src/main.tsx">
   </head>
   <body>
     <div id="root"></div>
-    <script type="module" src="/src/app/main.tsx"></script>
+    <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
